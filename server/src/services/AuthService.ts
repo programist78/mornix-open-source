@@ -1,63 +1,44 @@
 import jwt from 'jsonwebtoken';
 import { EXPIRE_TIME_TOKEN } from '../constants/others';
-import { Payload } from '../types';
+import type { Payload } from '../types';
 
 class AuthService {
     generateTokenWithJwtSecret(id: string, jwtSecret: string): string {
         const payload: Payload = { id };
-
-        return jwt.sign(payload, jwtSecret, {
-            expiresIn: EXPIRE_TIME_TOKEN,
-        });
+        return jwt.sign(payload, jwtSecret, { expiresIn: EXPIRE_TIME_TOKEN });
     }
 
     generateToken(id: string): string {
-        const payload: Payload = { id };
-
-        return jwt.sign(payload, process.env.JWT_SECRET!, {
-            expiresIn: EXPIRE_TIME_TOKEN,
-        });
+        return this.generateTokenWithJwtSecret(id, process.env.JWT_SECRET!);
     }
 
-    getDataFromToken(token: string) {
+    private verify(token: string): string | jwt.JwtPayload {
         try {
-            const decoded = jwt.verify(
-                token,
-                process.env.JWT_SECRET!
-            ) as Payload;
-
-            if (!decoded) throw new Error('Invalid token');
-
-            return { id: decoded.id };
-        } catch (err) {
-            console.error('Error:', err);
-            throw err;
+            return jwt.verify(token, process.env.JWT_SECRET!);
+        } catch (error) {
+            console.error('Error:', error);
+            throw error;
         }
     }
 
-    getUserIdFromToken(token: string) {
-        const data = this.getDataFromToken(token);
-        if (!data) throw new Error('Invalid token');
-
-        return data.id;
+    getDataFromToken(token: string): Payload {
+        const decoded = this.verify(token) as Payload;
+        if (!decoded) throw new Error('Invalid token');
+        return { id: decoded.id };
     }
 
+    getUserIdFromToken(token: string): string {
+        return this.getDataFromToken(token).id;
+    }
 
-    verifyToken(token: string): boolean | null {
-        try {
-            jwt.verify(token, process.env.JWT_SECRET!);
-
-            return true;
-        } catch (err) {
-            console.error('Error:', err);
-            throw err;
-        }
+    verifyToken(token: string): true {
+        this.verify(token);
+        return true;
     }
 
     checkToken(token: string): string {
         if (!token) throw new Error('Token is missing.');
-        if (!this.verifyToken(token))
-            throw new Error('Invalid or expired token.');
+        this.verifyToken(token);
         return token;
     }
 }

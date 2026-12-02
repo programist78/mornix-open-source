@@ -1,6 +1,6 @@
 import { Sentry } from "@/src/observability/sentry";
 import { Stack, usePathname } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { LocaleProvider } from "@/contexts/LocaleContext";

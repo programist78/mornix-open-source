@@ -14,7 +14,6 @@ export * from './statistic/sendWeeklyStatistic';
 export * from './statistic/sendDailyStatistic';
 
 // User
-export * from './user/toAuthResponse';
 export * from './user/toUserDto';
 export * from './user/isEmail';
 

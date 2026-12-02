@@ -54,7 +54,6 @@ interface RevenueCatStore {
   purchasePackage: (
     packType: keyof typeof PLAN,
     setIsLoading: Dispatch<SetStateAction<boolean>>,
-    back: any,
     onSuccess?: () => void | Promise<void>
   ) => Promise<{ success: boolean; userCancelled: boolean }>;
   restorePermissions: () => Promise<CustomerInfo>;
@@ -205,7 +204,7 @@ export const useRevenueCatStore = create<RevenueCatStore>()((set, get) => ({
       console.error("Failed to logout RevenueCat identity:", error);
     }
   },
-  purchasePackage: async (packType, setIsLoading, back: any, onSuccess) => {
+  purchasePackage: async (packType, setIsLoading, onSuccess) => {
     const pack = findRevenueCatPackage(
       get().packages,
       PACKAGE_KIND_BY_PLAN[packType],

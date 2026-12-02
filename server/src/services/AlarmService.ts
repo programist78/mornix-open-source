@@ -1,33 +1,32 @@
 import {
-    AlarmSound,
     AlarmType,
     ChangeAlarmInput,
     CreateAlarmInput,
-    WakeDay,
 } from '../generated/graphql';
 import AlarmModel from '../models/AlarmModel';
-import recalculateAlarmService from './RecalculateAlarmService';
+import type { UpdateQuery } from 'mongoose';
+import type { IAlarm } from '../types/IAlarm';
+import recalculateAlarmService, { type AlarmScheduleFields } from './RecalculateAlarmService';
 
-type AlarmScheduleFields = {
-    targetWakeTimeHours: number;
-    targetWakeTimeMinutes: number;
-    wakeDays: WakeDay[];
-    timezone: string;
-    enabled: boolean;
-    type: AlarmType;
-    sound?: AlarmSound | null;
-    selectedMissionIds?: string[];
-    nextTriggerAtUtc?: Date | null;
-};
+const ALARM_NOT_FOUND = 'Sorry, alarm not found, please contact support';
 
 class AlarmService {
-    private model: typeof AlarmModel = AlarmModel;
-    private recalculateService: typeof recalculateAlarmService = recalculateAlarmService;
+    private readonly model: typeof AlarmModel = AlarmModel;
 
     private removeUndefinedFields<T extends Record<string, unknown>>(input: T) {
         return Object.fromEntries(
             Object.entries(input).filter(([, value]) => value !== undefined)
         ) as Partial<T>;
+    }
+
+    private async updateAlarm(id: string, userId: string, fields: UpdateQuery<IAlarm>) {
+        const alarm = await this.model.findOneAndUpdate(
+            { _id: id, userId },
+            { $set: fields },
+            { new: true, runValidators: true }
+        );
+        if (!alarm) throw new Error(ALARM_NOT_FOUND);
+        return alarm;
     }
 
     async getAlarms(userId: string) {
@@ -44,7 +43,7 @@ class AlarmService {
             const alarm = await this.model.findOne({ _id: id, userId });
 
             if (!alarm) {
-                throw new Error('Sorry, alarm not found, please contact support');
+                throw new Error(ALARM_NOT_FOUND);
             }
 
             return alarm;
@@ -56,10 +55,9 @@ class AlarmService {
 
     async createAlarm(input: CreateAlarmInput, userId: string) {
         try {
-            const nextTriggerAtUtc = this.recalculateService.resolveNextTriggerAtUtc(
+            const nextTriggerAtUtc = recalculateAlarmService.resolveNextTriggerAtUtc(
                 {
                     ...input,
-                    sound: input.sound ?? AlarmSound.Classic,
                     type: input.type ?? AlarmType.Scheduled,
                 },
                 input.nextTriggerAtUtc
@@ -84,7 +82,7 @@ class AlarmService {
                 ...existingAlarm.toObject(),
                 ...this.removeUndefinedFields(restInput),
             };
-            const nextTriggerAtUtc = this.recalculateService.resolveNextTriggerAtUtc(
+            const nextTriggerAtUtc = recalculateAlarmService.resolveNextTriggerAtUtc(
                 mergedAlarm as AlarmScheduleFields,
                 restInput.nextTriggerAtUtc
             );
@@ -93,20 +91,7 @@ class AlarmService {
                 nextTriggerAtUtc,
             });
 
-            const alarm = await this.model.findOneAndUpdate(
-                { _id: id, userId },
-                { $set: updateData },
-                {
-                    new: true,
-                    runValidators: true,
-                }
-            );
-
-            if (!alarm) {
-                throw new Error('Sorry, alarm not found, please contact support');
-            }
-
-            return alarm;
+            return await this.updateAlarm(id, userId, updateData);
         } catch (error) {
             console.error(error);
             throw error;
@@ -124,26 +109,13 @@ class AlarmService {
                         nextTriggerAtUtc: null,
                     }
                     : {
-                        nextTriggerAtUtc: this.recalculateService.recalculateNextTrigger(
+                        nextTriggerAtUtc: recalculateAlarmService.recalculateNextTrigger(
                             existingAlarm,
                             new Date(Date.now() + 1000)
                         ),
                     };
 
-            const alarm = await this.model.findOneAndUpdate(
-                { _id: id, userId },
-                { $set: updateData },
-                {
-                    new: true,
-                    runValidators: true,
-                }
-            );
-
-            if (!alarm) {
-                throw new Error('Sorry, alarm not found, please contact support');
-            }
-
-            return alarm;
+            return await this.updateAlarm(id, userId, updateData);
         } catch (error) {
             console.error(error);
             throw error;
@@ -158,7 +130,7 @@ class AlarmService {
             });
 
             if (!deletedAlarm) {
-                throw new Error('Sorry, alarm not found, please contact support');
+                throw new Error(ALARM_NOT_FOUND);
             }
         } catch (error) {
             console.error(error);

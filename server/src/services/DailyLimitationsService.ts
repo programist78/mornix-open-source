@@ -1,7 +1,18 @@
 import DailyLimitationsModel from '../models/DailyLimitationsModel';
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DAILY_LIMITS = {
+    usedScanner: { limit: 50, label: 'scans' },
+    usedUploadImage: { limit: 100, label: 'uploads' },
+    usedFixScanner: { limit: 100, label: 'fixes' },
+    usedChatMessage: { limit: 100, label: 'chat messages' },
+} as const;
+
+type UsageCounter = keyof typeof DAILY_LIMITS;
+const usageCounters = Object.keys(DAILY_LIMITS) as UsageCounter[];
+
 class DailyLimitationsService {
-    private model: typeof DailyLimitationsModel = DailyLimitationsModel;
+    private readonly model: typeof DailyLimitationsModel = DailyLimitationsModel;
 
     async hasAnyLimitationsByUserId(userId: string): Promise<boolean> {
         try {
@@ -19,7 +30,7 @@ class DailyLimitationsService {
     ) {
         try {
             const dateStart = new Date();
-            dateStart.setTime(dateStart.getTime() - daysAgo * 24 * 60 * 60 * 1000);
+            dateStart.setTime(dateStart.getTime() - daysAgo * DAY_MS);
 
             const uniqueUserIds = await this.model.distinct('userId', {
                 createdAt: {
@@ -62,7 +73,7 @@ class DailyLimitationsService {
             }
 
             const dateStart = new Date();
-            dateStart.setTime(dateStart.getTime() - checkPeriodDays * 24 * 60 * 60 * 1000);
+            dateStart.setTime(dateStart.getTime() - checkPeriodDays * DAY_MS);
 
             const retainedUserIds = await this.model.distinct('userId', {
                 userId: { $in: userIds },
@@ -85,13 +96,11 @@ class DailyLimitationsService {
         try {
             if (userRegistrations.length === 0) return 0;
 
-            const ONE_DAY = 24 * 60 * 60 * 1000;
-
             const conditions = userRegistrations.map((user) => {
                 const dayStart = new Date(
-                    user.registeredAt.getTime() + retentionDay * ONE_DAY
+                    user.registeredAt.getTime() + retentionDay * DAY_MS
                 );
-                const dayEnd = new Date(dayStart.getTime() + ONE_DAY);
+                const dayEnd = new Date(dayStart.getTime() + DAY_MS);
 
                 return {
                     userId: user.userId,
@@ -112,11 +121,7 @@ class DailyLimitationsService {
 
     async incrementDailyLimitations(
         userId: string,
-        type:
-            | 'usedScanner'
-            | 'usedUploadImage'
-            | 'usedFixScanner'
-            | 'usedChatMessage'
+        type: UsageCounter
     ) {
         try {
             const startOfDay = new Date();
@@ -128,25 +133,13 @@ class DailyLimitationsService {
                 { $inc: { [type]: 1 } },
                 { upsert: true, new: true }
             );
-            if (dailyLimitations.usedScanner > 50) {
-                throw new Error(
-                    "You have reached the maximum number of scans for today, if it's not your case, please contact support"
-                );
-            }
-            if (dailyLimitations.usedUploadImage > 100) {
-                throw new Error(
-                    "You have reached the maximum number of uploads for today, if it's not your case, please contact support"
-                );
-            }
-            if (dailyLimitations.usedFixScanner > 100) {
-                throw new Error(
-                    "You have reached the maximum number of fixes for today, if it's not your case, please contact support"
-                );
-            }
-            if (dailyLimitations.usedChatMessage > 100) {
-                throw new Error(
-                    "You have reached the maximum number of chat messages for today, if it's not your case, please contact support"
-                );
+            for (const counter of usageCounters) {
+                const { limit, label } = DAILY_LIMITS[counter];
+                if (dailyLimitations[counter] > limit) {
+                    throw new Error(
+                        `You have reached the maximum number of ${label} for today, if it's not your case, please contact support`
+                    );
+                }
             }
             return dailyLimitations;
         } catch (error) {

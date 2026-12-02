@@ -1,5 +1,5 @@
 import { Redirect, usePathname } from "expo-router";
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import loadAppData from "@/libs/loadAppData";
 import getInitialRedirectUrl from "@/libs/getInitialRedirectUrl";
 import { ROUTES } from "@/const/routes";

@@ -27,7 +27,7 @@ interface UseUserStoreType {
   ) => Promise<AuthThrowThirdPartyResponseType | undefined>;
 }
 
-export const useUserStore = create<UseUserStoreType>()((set, get) => ({
+export const useUserStore = create<UseUserStoreType>()(() => ({
   isLoading: true,
   user: null,
   isOnboardingInProgress: false,

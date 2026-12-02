@@ -7,7 +7,7 @@ const httpLink = new HttpLink({
     uri: `${process.env.EXPO_PUBLIC_BACKEND_URL}/graphql`
 })
 
-const authLink = new SetContextLink(async (prevContext, operation) => {
+const authLink = new SetContextLink(async (prevContext) => {
     const storageToken = await tokenService.get()
 
     return {

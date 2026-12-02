@@ -28,8 +28,8 @@ interface SubscriptionEventAggregationResult {
 type SubscriptionSnapshot = Omit<Subscription, 'id'> & { eventTimestamp: Date };
 
 class SubscriptionService {
-    private model: typeof SubscriptionModel = SubscriptionModel;
-    private eventModel: typeof SubscriptionEventModel = SubscriptionEventModel;
+    private readonly model: typeof SubscriptionModel = SubscriptionModel;
+    private readonly eventModel: typeof SubscriptionEventModel = SubscriptionEventModel;
 
     async getNumberSubscriptionsNDaysAgo(daysAgo: number) {
         try {

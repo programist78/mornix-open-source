@@ -2,20 +2,7 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams, useRootNavigationState } from "expo-router";
 import * as Notifications from "expo-notifications";
 import * as StoreReview from "expo-store-review";
-import {
-  Bell,
-  Camera,
-  ChevronDown,
-  Check,
-  Clock,
-  Flame,
-  Gift,
-  Moon,
-  Search,
-  Sparkles,
-  Sun,
-  X,
-} from "lucide-react-native";
+import { Bell, Camera, ChevronDown, Check, Clock, Search, Sparkles, Sun, X } from "lucide-react-native";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -632,7 +619,7 @@ export default function AlarmStepScreen({
     });
     await updateOnboardingData({ selectedPlanType: planType });
     await requestTrackingPermissionAndSyncAttribution();
-    const result = await purchasePackage(planType, setIsPaywallLoading, null, async () => {
+    const result = await purchasePackage(planType, setIsPaywallLoading, async () => {
       if (planType === "RC_ANNUAL") {
         await trackAppsFlyerStartTrial(`paywall_${selectedPaywallPlan}`);
       } else {
@@ -957,18 +944,6 @@ function TimelineCompare() {
   const rowEntrances = useRef(
     Array.from({ length: 10 }, () => new Animated.Value(0))
   ).current;
-  const bad: [string, string, typeof Bell][] = [
-    ["7:00", "Alarm", Bell],
-    ["7:09", "Snooze", Moon],
-    ["7:18", "Snooze", Moon],
-    ["7:27", "Panic", Flame],
-  ];
-  const good: [string, string, typeof Bell][] = [
-    ["7:00", "Alarm", Bell],
-    ["7:01", "Mission", Check],
-    ["7:02", "Started", Sun],
-  ];
-
   useEffect(() => {
     cardEntrance.setValue(0);
     rowEntrances.forEach((value) => value.setValue(0));
@@ -1011,67 +986,6 @@ function TimelineCompare() {
       <Image />
       <Image source={require("@/assets/images/alarm-path.png")} style={styles.alarmPath} resizeMode="contain" />
     </Animated.View>
-  );
-}
-
-function TimelineColumn({
-  title,
-  tint,
-  items,
-  entrances,
-}: {
-  title: string;
-  tint: string;
-  items: [string, string, typeof Bell][];
-  entrances: Animated.Value[];
-}) {
-  return (
-    <View style={styles.timelineColumn}>
-      <Animated.View
-        style={[
-          {
-            opacity: entrances[0],
-            transform: [
-              {
-                  translateY: entrances[0].interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [6, 0],
-                  }),
-                },
-              ],
-          },
-        ]}
-      >
-        <Text style={[styles.timelineTitle, { color: tint }]}>{title}</Text>
-      </Animated.View>
-      {items.map(([time, label, Icon], index) => (
-        <Animated.View
-          key={`${time}-${label}`}
-          style={[
-            styles.timelineItem,
-            {
-              opacity: entrances[index + 1],
-              transform: [
-                {
-                  translateY: entrances[index + 1].interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [6, 0],
-                  }),
-                },
-              ],
-            },
-          ]}
-        >
-          <View style={[styles.timelineIcon, { backgroundColor: tint }]}>
-            <Icon size={16} color={ONBOARDING_THEME.darkButtonText} />
-          </View>
-          <View>
-            <Text style={styles.timelineTime}>{time}</Text>
-            <Text style={styles.timelineLabel}>{label}</Text>
-          </View>
-        </Animated.View>
-      ))}
-    </View>
   );
 }
 
@@ -1421,7 +1335,7 @@ function SetupStatusRow({
   );
 }
 
-function MorningPlan({ groupedSteps }: { groupedSteps?: OnboardingStep[] }) {
+function MorningPlan(_props: { groupedSteps?: OnboardingStep[] }) {
   const data = useOnboardingStore((state) => state.data);
   const [now, setNow] = useState(() => new Date());
   const selectedMissionId = data.answers["step-5472080595203593339"]?.value;

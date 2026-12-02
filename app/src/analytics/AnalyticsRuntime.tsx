@@ -1,5 +1,5 @@
 import { usePathname } from "expo-router";
-import React, { Component, PropsWithChildren, useEffect, useRef } from "react";
+import { Component, PropsWithChildren, useEffect, useRef } from "react";
 import { useLocale } from "@/contexts/LocaleContext";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { useRevenueCatStore } from "@/store/useRevenueCatStore";

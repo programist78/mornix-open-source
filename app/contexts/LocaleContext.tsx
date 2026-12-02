@@ -1,5 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { i18n } from "@/const/translations";
+import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import localeService from "@/services/locales";
 
 interface LocaleContextType {

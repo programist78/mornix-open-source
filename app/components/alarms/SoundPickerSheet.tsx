@@ -1,5 +1,5 @@
 import { Check, Music2, Volume2, X } from "lucide-react-native";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   GestureResponderEvent,

@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ROUTES } from "@/const/routes";
 import {
   OneTimeOfferContent,
@@ -53,7 +53,6 @@ export default function OneTimeOfferScreen() {
     const result = await purchasePackage(
       "ANNUAL_OFFER",
       setIsLoading,
-      null,
       async () => {
         await trackAppsFlyerSubscription("one_time_offer");
         await updateData({

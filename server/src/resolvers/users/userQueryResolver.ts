@@ -17,12 +17,7 @@ const userQueryResolver = {
             }
         ),
 
-        test: async (_: never, { number }: { number: number }) => {
-            try {
-            } catch (error) {
-                elevateError(error);
-            }
-        },
+        test: async () => undefined,
     },
 };
 

@@ -16,8 +16,6 @@ export function MissionShell({
   fillContent = false,
   footer,
   launchContext = { mode: "standalone" },
-  missionId,
-  subtitle,
   title,
 }: {
   children: React.ReactNode;

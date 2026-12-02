@@ -10,14 +10,22 @@ import {
 } from '../generated/graphql';
 import googleAuthService from './GoogleAuthService';
 import appleAuthService from './AppleAuthService';
-import { toAuthResponse } from '../utils';
+import { toUserDto } from '../utils/user/toUserDto';
 import userInfoService from './UserInfoService';
 import notificationsService from './NotificationsService';
 import { FilterQuery } from 'mongoose';
 import referralProgramService from './ReferralProgramService';
 
 class UserService {
-    private model: typeof UserModel = UserModel;
+    private readonly model: typeof UserModel = UserModel;
+
+    private createAuthResponse(user: IUser, isOnboardingCompleted: boolean): AuthResponse {
+        return {
+            user: toUserDto(user),
+            token: authService.generateToken(user.id),
+            isOnboardingCompleted,
+        };
+    }
 
     async getNewUsersNDaysAgo(daysAgo: number) {
         try {
@@ -102,7 +110,7 @@ class UserService {
                 throw new Error('User not found');
             }
 
-            return toAuthResponse(user, true);
+            return this.createAuthResponse(user, true);
         } catch (err) {
             elevateError(err);
         }
@@ -197,7 +205,7 @@ class UserService {
                         user._id.toString()
                     );
 
-                return toAuthResponse(user, isOnboardingCompleted);
+                return this.createAuthResponse(user, isOnboardingCompleted);
             }
 
             const newUser = await this.createUser(input.authMethod, email);
@@ -207,7 +215,7 @@ class UserService {
                     newUser._id.toString()
                 );
 
-            return toAuthResponse(newUser, isOnboardingCompleted);
+            return this.createAuthResponse(newUser, isOnboardingCompleted);
         } catch (error) {
             elevateError(error);
         }

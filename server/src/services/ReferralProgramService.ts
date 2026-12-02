@@ -21,7 +21,7 @@ const REFERRAL_CODE_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const MAX_REFERRAL_CODE_GENERATION_ATTEMPTS = 10;
 
 class ReferralProgramService {
-    private model: typeof ReferralProgramModel = ReferralProgramModel;
+    private readonly model: typeof ReferralProgramModel = ReferralProgramModel;
 
     async initializeReferralProgram(userId: string) {
         try {

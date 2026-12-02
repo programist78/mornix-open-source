@@ -1,23 +1,19 @@
-import {
-    AlarmSound,
-    AlarmType,
-    ChangeAlarmInput,
-    CreateAlarmInput,
-    WakeDay,
-} from '../generated/graphql';
-import AlarmModel from '../models/AlarmModel';
+import { AlarmType, WakeDay } from '../generated/graphql';
 
-type AlarmScheduleFields = {
+export type AlarmScheduleFields = {
     targetWakeTimeHours: number;
     targetWakeTimeMinutes: number;
     wakeDays: WakeDay[];
     timezone: string;
     enabled: boolean;
     type: AlarmType;
-    sound?: AlarmSound | null;
-    selectedMissionIds?: string[];
-    nextTriggerAtUtc?: Date | null;
 };
+
+interface CalendarDate {
+    year: number;
+    month: number;
+    day: number;
+}
 
 class RecalculateAlarmService {
     private readonly wakeDayToIndex: Record<WakeDay, number> = {
@@ -90,15 +86,13 @@ class RecalculateAlarmService {
     }
 
     private zonedDateTimeToUtc(
-        year: number,
-        month: number,
-        day: number,
+        date: CalendarDate,
         hour: number,
         minute: number,
         timezone: string
     ) {
         const initialUtcGuess = new Date(
-            Date.UTC(year, month - 1, day, hour, minute, 0)
+            Date.UTC(date.year, date.month - 1, date.day, hour, minute, 0)
         );
         const initialOffset = this.getTimezoneOffsetMs(
             initialUtcGuess,
@@ -116,12 +110,7 @@ class RecalculateAlarmService {
         return adjustedUtc;
     }
 
-    private addDays(
-        year: number,
-        month: number,
-        day: number,
-        daysToAdd: number
-    ) {
+    private addDays({ year, month, day }: CalendarDate, daysToAdd: number): CalendarDate {
         const date = new Date(Date.UTC(year, month - 1, day + daysToAdd));
 
         return {
@@ -146,17 +135,10 @@ class RecalculateAlarmService {
 
         if (alarm.type === AlarmType.OneTime) {
             const dayOffset = targetMinutes > currentMinutes ? 0 : 1;
-            const candidateDate = this.addDays(
-                nowParts.year,
-                nowParts.month,
-                nowParts.day,
-                dayOffset
-            );
+            const candidateDate = this.addDays(nowParts, dayOffset);
 
             return this.zonedDateTimeToUtc(
-                candidateDate.year,
-                candidateDate.month,
-                candidateDate.day,
+                candidateDate,
                 alarm.targetWakeTimeHours,
                 alarm.targetWakeTimeMinutes,
                 alarm.timezone
@@ -168,12 +150,7 @@ class RecalculateAlarmService {
         }
 
         for (let dayOffset = 0; dayOffset < 14; dayOffset++) {
-            const candidateDate = this.addDays(
-                nowParts.year,
-                nowParts.month,
-                nowParts.day,
-                dayOffset
-            );
+            const candidateDate = this.addDays(nowParts, dayOffset);
             const weekdayIndex = new Date(
                 Date.UTC(
                     candidateDate.year,
@@ -195,9 +172,7 @@ class RecalculateAlarmService {
             }
 
             return this.zonedDateTimeToUtc(
-                candidateDate.year,
-                candidateDate.month,
-                candidateDate.day,
+                candidateDate,
                 alarm.targetWakeTimeHours,
                 alarm.targetWakeTimeMinutes,
                 alarm.timezone

@@ -36,8 +36,7 @@ class NotificationsManager {
                 return;
             }
 
-            const userId = notification?.userId?.toString();
-            const { title, body } = await getNotificationContent(type, userId);
+            const { title, body } = await getNotificationContent(type);
 
             await ExpoApi.sendNotification(
                 type,

@@ -1,4 +1,3 @@
-import * as ImagePicker from "expo-image-picker";
 
 export type KeysType<T> = T extends object
   ? {

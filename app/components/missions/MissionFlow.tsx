@@ -40,6 +40,7 @@ import {
 import { WakeTheSunMission } from "@/components/missions/WakeTheSunMission";
 import { MISSION_ITEMS } from "@/const/onboarding/screenBlueprints";
 import { t } from "@/const/translations";
+import { getMissionRuntimeTitle } from "@/src/missions/runtimeTitle";
 import { ONBOARDING_THEME } from "@/constants/onboardingTheme";
 import { Alarm } from "@/src/alarm/alarm.types";
 import { AFFIRMATIONS } from "@/src/missions/content/affirmations";
@@ -168,7 +169,7 @@ export function MissionFlow({
       <MissionShell
         launchContext={launchContext}
         missionId={missionId}
-        title={getMissionTitle(missionId)}
+        title={getMissionRuntimeTitle(missionId)}
         subtitle={getMissionSubtitle(missionId)}
       >
         <View style={styles.loadingState}>
@@ -547,7 +548,7 @@ function getMissionCatalogItem(missionId: MissionId) {
       (missionId === "push-ups"
         ? require("@/assets/images/push-ups.png")
         : require("@/assets/images/header-icon.png")),
-    title: catalogItem?.title ?? getMissionTitle(missionId),
+    title: catalogItem?.title ?? getMissionRuntimeTitle(missionId),
   };
 }
 
@@ -942,7 +943,7 @@ function CameraClassifierMission({
       <MissionShell
         launchContext={effectiveLaunchContext}
         missionId={kind}
-        title={getMissionTitle(kind)}
+        title={getMissionRuntimeTitle(kind)}
         subtitle={getMissionSubtitle(kind)}
       >
         <View style={styles.permissionBox}>
@@ -957,7 +958,7 @@ function CameraClassifierMission({
       <MissionShell
         launchContext={effectiveLaunchContext}
         missionId={kind}
-        title={getMissionTitle(kind)}
+        title={getMissionRuntimeTitle(kind)}
         subtitle={getMissionSubtitle(kind)}
       >
         <View style={styles.permissionBox}>
@@ -1314,7 +1315,7 @@ function MathMission({
     <MissionShell
       launchContext={launchContext}
       missionId="math"
-      title={getMissionTitle("math")}
+      title={getMissionRuntimeTitle("math")}
       subtitle={getMissionSubtitle("math")}
     >
       <View style={styles.cardContent}>
@@ -1453,7 +1454,7 @@ function ReadingMission({
       fillContent
       launchContext={launchContext}
       missionId={missionId}
-      title={getMissionTitle(missionId)}
+      title={getMissionRuntimeTitle(missionId)}
       subtitle={getMissionSubtitle(missionId)}
     >
       <View style={[styles.cardContent, styles.readingDockedContent]}>
@@ -1531,7 +1532,7 @@ function PushUpsMission({
       <MissionShell
         launchContext={launchContext}
         missionId="push-ups"
-        title={getMissionTitle("push-ups")}
+        title={getMissionRuntimeTitle("push-ups")}
         subtitle={getMissionSubtitle("push-ups")}
       >
         <View style={styles.permissionBox}>
@@ -1546,7 +1547,7 @@ function PushUpsMission({
       <MissionShell
         launchContext={launchContext}
         missionId="push-ups"
-        title={getMissionTitle("push-ups")}
+        title={getMissionRuntimeTitle("push-ups")}
         subtitle={getMissionSubtitle("push-ups")}
       >
         <View style={styles.permissionBox}>
@@ -1923,38 +1924,6 @@ function PushUpGuideLines() {
       <View style={styles.pushUpGuideSideRailRight} />
     </View>
   );
-}
-
-function getMissionTitle(missionId: MissionId) {
-  switch (missionId) {
-    case "routine":
-      return t("missionRoutineTitle");
-    case "drink-water":
-      return t("missionDrinkWaterTitle");
-    case "stretch":
-      return t("missionStretchTitle");
-    case "wash-face":
-      return t("missionWashFaceTitle");
-    case "prepare-breakfast":
-      return t("missionPrepareBreakfastTitle");
-    case "push-ups":
-      return t("missionPushUpsRuntimeTitle");
-    case "math":
-      return t("missionMathRuntimeTitle");
-    case "wake-the-sun":
-      return t("missionWakeTheSunRuntimeTitle");
-    case "sky-photo":
-      return t("missionSkyPhotoRuntimeTitle");
-    case "make-bed":
-      return t("missionMakeBedRuntimeTitle");
-    case "bible":
-      return t("missionBibleRuntimeTitle");
-    case "affirmation":
-      return t("missionAffirmationRuntimeTitle");
-    case "object-hunt":
-    default:
-      return t("missionObjectHuntRuntimeTitle");
-  }
 }
 
 function getMissionSubtitle(missionId: MissionId) {

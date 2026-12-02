@@ -1,4 +1,4 @@
-export const elevateError = (err: any): never => {
-    console.error('Error:', err);
-    throw err;
-};
+export function elevateError(error: unknown): never {
+    console.error('Error:', error);
+    throw error;
+}

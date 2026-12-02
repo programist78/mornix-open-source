@@ -2,7 +2,7 @@ import { ChangeUserInfoInput, SaveUserInfoInput } from '../generated/graphql';
 import UserInfoModel from '../models/UserInfoModel';
 
 class UserInfoService {
-    private model: typeof UserInfoModel = UserInfoModel;
+    private readonly model: typeof UserInfoModel = UserInfoModel;
 
     private removeUndefinedFields<T extends Record<string, unknown>>(input: T) {
         return Object.fromEntries(

@@ -5,7 +5,7 @@ import {
 import OneAlarmStatisticModel from '../models/OneAlarmStatisticModel';
 
 class InsightsService {
-    private model: typeof OneAlarmStatisticModel = OneAlarmStatisticModel;
+    private readonly model: typeof OneAlarmStatisticModel = OneAlarmStatisticModel;
 
     private normalizeDateInput(date: Date | string) {
         const normalizedDate = date instanceof Date ? date : new Date(date);

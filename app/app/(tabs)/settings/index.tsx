@@ -1,5 +1,4 @@
 import * as Clipboard from "expo-clipboard";
-import Constants from "expo-constants";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import {
@@ -100,15 +99,6 @@ export default function SettingsScreen() {
   const [isSupportModalVisible, setIsSupportModalVisible] = useState(false);
   const [isReferralSheetVisible, setIsReferralSheetVisible] = useState(false);
   const [missionSoundMode, setMissionSoundMode] = useState(true);
-
-  const appVersion = useMemo(() => {
-    const version = Constants.expoConfig?.version ?? "1.0.0";
-    const buildNumber =
-      Constants.expoConfig?.ios?.buildNumber ??
-      Constants.expoConfig?.android?.versionCode;
-
-    return buildNumber ? `${version} (${buildNumber})` : version;
-  }, []);
 
   const openFeedbackModal = (kind: FeedbackKind) => {
     setFeedbackText("");

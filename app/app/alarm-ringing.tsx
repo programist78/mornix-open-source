@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { MissionFlow } from "@/components/missions/MissionFlow";
 import Text from "@/components/Text";
 import { t } from "@/const/translations";
+import { getMissionRuntimeTitle } from "@/src/missions/runtimeTitle";
 import { ONBOARDING_THEME } from "@/constants/onboardingTheme";
 import { UserInfoType } from "@/api/getUserInfo";
 import { Alarm } from "@/src/alarm/alarm.types";
@@ -123,7 +124,7 @@ export default function AlarmRingingScreen() {
     didCaptureAlarmRangRef.current = false;
   }, [alarmId]);
 
-  const selectedMissionLabel = getMissionLabel(
+  const selectedMissionLabel = getMissionRuntimeTitle(
     normalizeMissionId(alarm?.selectedMissionIds?.[0])
   );
 
@@ -445,38 +446,6 @@ function SlideToMission({
       </Animated.View>
     </View>
   );
-}
-
-function getMissionLabel(missionId: MissionId) {
-  switch (missionId) {
-    case "routine":
-      return t("missionRoutineTitle");
-    case "drink-water":
-      return t("missionDrinkWaterTitle");
-    case "stretch":
-      return t("missionStretchTitle");
-    case "wash-face":
-      return t("missionWashFaceTitle");
-    case "prepare-breakfast":
-      return t("missionPrepareBreakfastTitle");
-    case "push-ups":
-      return t("missionPushUpsRuntimeTitle");
-    case "math":
-      return t("missionMathRuntimeTitle");
-    case "wake-the-sun":
-      return t("missionWakeTheSunRuntimeTitle");
-    case "sky-photo":
-      return t("missionSkyPhotoRuntimeTitle");
-    case "make-bed":
-      return t("missionMakeBedRuntimeTitle");
-    case "bible":
-      return t("missionBibleRuntimeTitle");
-    case "affirmation":
-      return t("missionAffirmationRuntimeTitle");
-    case "object-hunt":
-    default:
-      return t("missionObjectHuntRuntimeTitle");
-  }
 }
 
 function formatCurrentTime(date: Date) {

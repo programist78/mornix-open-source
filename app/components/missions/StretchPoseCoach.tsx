@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Ellipse, Path } from "react-native-svg";
 import { ONBOARDING_THEME } from "@/constants/onboardingTheme";

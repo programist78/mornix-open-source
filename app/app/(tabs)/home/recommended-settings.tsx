@@ -9,7 +9,6 @@ import {
   Volume2,
   X,
 } from "lucide-react-native";
-import React from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Text from "@/components/Text";

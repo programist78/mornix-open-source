@@ -1,25 +1,6 @@
 import mongoose, { Schema } from 'mongoose';
 import { INotification } from '../types';
 
-const notificationWithTimeSchema = new Schema(
-    {
-        type: {
-            type: String,
-            required: true,
-        },
-        time: {
-            type: Date,
-            required: true,
-        },
-        lastSentAt: {
-            type: Date,
-            required: false,
-            default: null,
-        },
-    },
-    { _id: false }
-);
-
 const notificationSchema: Schema = new Schema<INotification>(
     {
         userId: {

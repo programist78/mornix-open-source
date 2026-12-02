@@ -1,14 +1,11 @@
 import { NotificationType } from '../../generated/graphql';
 
 export const getNotificationContent = async (
-    type: NotificationType,
-    userId?: string
+    type: NotificationType
 ): Promise<{ title: string; body: string }> => {
     try {
         let title: string | null = null;
         let body: string | null = null;
-
-        // Get user's goal if userId is provided
 
         switch (type) {
             case NotificationType.Example:
@@ -25,8 +22,4 @@ export const getNotificationContent = async (
         console.error(error);
         throw error;
     }
-};
-
-const shortifyText = (text: string, maxLength: number = 50) => {
-    return text.length > maxLength ? text.slice(0, maxLength) + '...' : text;
 };

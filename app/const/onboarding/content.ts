@@ -20,7 +20,7 @@ export const ONBOARDING_CONTENT: Record<
   },
 };
 
-export const getReferenceContent = (referenceId: string, index: number) => {
+export const getReferenceContent = (referenceId: string, _index: number) => {
   const blueprint = getScreenBlueprint(referenceId);
 
   if (!blueprint) {
