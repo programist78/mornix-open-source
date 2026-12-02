@@ -1,3 +1,5 @@
+import { Linking } from "react-native";
+import { requestTrackingPermissionAndSyncAttribution } from "@/services/marketingAttribution";
 import { AuthMethod } from "@/api/authThrowThirdParty";
 import { setAppsFlyerCustomerUserId } from "@/services/appsflyer";
 import { useRevenueCatStore } from "@/store/useRevenueCatStore";
@@ -112,4 +114,14 @@ export async function handleSignUp({
   } finally {
     setLoading(false);
   }
+}
+
+export async function openLegalUrl(url: string) {
+  if (!url) return;
+
+  await requestTrackingPermissionAndSyncAttribution();
+
+  Linking.openURL(url).catch((error) => {
+    console.warn("Failed to open legal URL", error);
+  });
 }

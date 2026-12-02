@@ -17,7 +17,7 @@ const REVENUE_ACCESS_OFFLINE_GRACE_MS = 72 * 60 * 60 * 1000;
 export type LocalSettingsCache = {
   updatedAtISO: string;
   user?: CachedObject | null;
-  userInfo?: CachedObject | null;
+  userInfo?: object | null;
   missionSoundMode?: boolean | null;
 };
 
@@ -77,12 +77,12 @@ export async function readCachedUserInfo<T>() {
   return (settings?.userInfo as T | undefined) ?? null;
 }
 
-export async function cacheUserInfo<T extends CachedObject>(userInfo: T) {
+export async function cacheUserInfo(userInfo: object) {
   await writeJson(OFFLINE_CACHE_KEYS.userInfo, userInfo);
   await patchSettings({
     userInfo,
     missionSoundMode:
-      typeof userInfo.missionSoundMode === "boolean"
+      "missionSoundMode" in userInfo && typeof userInfo.missionSoundMode === "boolean"
         ? userInfo.missionSoundMode
         : undefined,
   });
@@ -115,9 +115,7 @@ export async function readCachedAlarmInsights<T>() {
   return readJson<T>(OFFLINE_CACHE_KEYS.alarmInsights);
 }
 
-export async function cacheAlarmInsights<T extends CachedObject | null>(
-  insights: T
-) {
+export async function cacheAlarmInsights(insights: object | null) {
   await writeJson(OFFLINE_CACHE_KEYS.alarmInsights, insights);
 }
 

@@ -1,4 +1,5 @@
 import { AlarmType, WakeDay } from '../generated/graphql';
+import { getDatePartsInTimezone, zonedDateTimeToUtc } from '../utils/date/zonedTime';
 
 export type AlarmScheduleFields = {
     targetWakeTimeHours: number;
@@ -45,71 +46,6 @@ class RecalculateAlarmService {
         }
     }
 
-    private getDatePartsInTimezone(date: Date, timezone: string) {
-        const formatter = new Intl.DateTimeFormat('en-US', {
-            timeZone: timezone,
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hourCycle: 'h23',
-        });
-
-        const parts = formatter.formatToParts(date);
-        const getPart = (type: Intl.DateTimeFormatPartTypes) =>
-            Number(parts.find((part) => part.type === type)?.value);
-
-        return {
-            year: getPart('year'),
-            month: getPart('month'),
-            day: getPart('day'),
-            hour: getPart('hour'),
-            minute: getPart('minute'),
-            second: getPart('second'),
-        };
-    }
-
-    private getTimezoneOffsetMs(date: Date, timezone: string) {
-        const parts = this.getDatePartsInTimezone(date, timezone);
-        const asUtc = Date.UTC(
-            parts.year,
-            parts.month - 1,
-            parts.day,
-            parts.hour,
-            parts.minute,
-            parts.second
-        );
-
-        return asUtc - date.getTime();
-    }
-
-    private zonedDateTimeToUtc(
-        date: CalendarDate,
-        hour: number,
-        minute: number,
-        timezone: string
-    ) {
-        const initialUtcGuess = new Date(
-            Date.UTC(date.year, date.month - 1, date.day, hour, minute, 0)
-        );
-        const initialOffset = this.getTimezoneOffsetMs(
-            initialUtcGuess,
-            timezone
-        );
-        const adjustedUtc = new Date(
-            initialUtcGuess.getTime() - initialOffset
-        );
-        const adjustedOffset = this.getTimezoneOffsetMs(adjustedUtc, timezone);
-
-        if (adjustedOffset !== initialOffset) {
-            return new Date(initialUtcGuess.getTime() - adjustedOffset);
-        }
-
-        return adjustedUtc;
-    }
-
     private addDays({ year, month, day }: CalendarDate, daysToAdd: number): CalendarDate {
         const date = new Date(Date.UTC(year, month - 1, day + daysToAdd));
 
@@ -128,7 +64,7 @@ class RecalculateAlarmService {
             return null;
         }
 
-        const nowParts = this.getDatePartsInTimezone(fromDate, alarm.timezone);
+        const nowParts = getDatePartsInTimezone(fromDate, alarm.timezone);
         const currentMinutes = nowParts.hour * 60 + nowParts.minute;
         const targetMinutes =
             alarm.targetWakeTimeHours * 60 + alarm.targetWakeTimeMinutes;
@@ -137,10 +73,12 @@ class RecalculateAlarmService {
             const dayOffset = targetMinutes > currentMinutes ? 0 : 1;
             const candidateDate = this.addDays(nowParts, dayOffset);
 
-            return this.zonedDateTimeToUtc(
-                candidateDate,
-                alarm.targetWakeTimeHours,
-                alarm.targetWakeTimeMinutes,
+            return zonedDateTimeToUtc(
+                {
+                    ...candidateDate,
+                    hour: alarm.targetWakeTimeHours,
+                    minute: alarm.targetWakeTimeMinutes,
+                },
                 alarm.timezone
             );
         }
@@ -171,10 +109,12 @@ class RecalculateAlarmService {
                 continue;
             }
 
-            return this.zonedDateTimeToUtc(
-                candidateDate,
-                alarm.targetWakeTimeHours,
-                alarm.targetWakeTimeMinutes,
+            return zonedDateTimeToUtc(
+                {
+                    ...candidateDate,
+                    hour: alarm.targetWakeTimeHours,
+                    minute: alarm.targetWakeTimeMinutes,
+                },
                 alarm.timezone
             );
         }

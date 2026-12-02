@@ -3,6 +3,7 @@ import {
     CreateOneAlarmStatisticInput,
 } from '../generated/graphql';
 import OneAlarmStatisticModel from '../models/OneAlarmStatisticModel';
+import { getDatePartsInTimezone, zonedDateTimeToUtc } from '../utils/date/zonedTime';
 
 class InsightsService {
     private readonly model: typeof OneAlarmStatisticModel = OneAlarmStatisticModel;
@@ -25,97 +26,16 @@ class InsightsService {
         }
     }
 
-    private getDatePartsInTimezone(date: Date, timezone: string) {
-        const formatter = new Intl.DateTimeFormat('en-US', {
-            timeZone: timezone,
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hourCycle: 'h23',
-        });
-
-        const parts = formatter.formatToParts(date);
-        const getPart = (type: Intl.DateTimeFormatPartTypes) =>
-            Number(parts.find((part) => part.type === type)?.value);
-
-        return {
-            year: getPart('year'),
-            month: getPart('month'),
-            day: getPart('day'),
-            hour: getPart('hour'),
-            minute: getPart('minute'),
-            second: getPart('second'),
-        };
-    }
-
-    private getTimezoneOffsetMs(date: Date, timezone: string) {
-        const parts = this.getDatePartsInTimezone(date, timezone);
-        const asUtc = Date.UTC(
-            parts.year,
-            parts.month - 1,
-            parts.day,
-            parts.hour,
-            parts.minute,
-            parts.second
-        );
-
-        return asUtc - date.getTime();
-    }
-
-    private zonedDateTimeToUtc(
-        year: number,
-        month: number,
-        day: number,
-        hour: number,
-        minute: number,
-        second: number,
-        millisecond: number,
-        timezone: string
-    ) {
-        const initialUtcGuess = new Date(
-            Date.UTC(year, month - 1, day, hour, minute, second, millisecond)
-        );
-        const initialOffset = this.getTimezoneOffsetMs(
-            initialUtcGuess,
-            timezone
-        );
-        const adjustedUtc = new Date(
-            initialUtcGuess.getTime() - initialOffset
-        );
-        const adjustedOffset = this.getTimezoneOffsetMs(adjustedUtc, timezone);
-
-        if (adjustedOffset !== initialOffset) {
-            return new Date(initialUtcGuess.getTime() - adjustedOffset);
-        }
-
-        return adjustedUtc;
-    }
-
     private getTimezoneDayRange(date: Date, timezone: string) {
-        const parts = this.getDatePartsInTimezone(date, timezone);
+        const parts = getDatePartsInTimezone(date, timezone);
 
         return {
-            startOfDay: this.zonedDateTimeToUtc(
-                parts.year,
-                parts.month,
-                parts.day,
-                0,
-                0,
-                0,
-                0,
+            startOfDay: zonedDateTimeToUtc(
+                { ...parts, hour: 0, minute: 0, second: 0 },
                 timezone
             ),
-            endOfDay: this.zonedDateTimeToUtc(
-                parts.year,
-                parts.month,
-                parts.day,
-                23,
-                59,
-                59,
-                999,
+            endOfDay: zonedDateTimeToUtc(
+                { ...parts, hour: 23, minute: 59, second: 59, millisecond: 999 },
                 timezone
             ),
         };

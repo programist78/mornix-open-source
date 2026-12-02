@@ -1,19 +1,11 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
-  Linking,
   Platform,
-  Pressable,
   StyleSheet,
   View,
 } from "react-native";
-import * as AppleAuthentication from "expo-apple-authentication";
-import {
-  GoogleSignin,
-  isSuccessResponse,
-} from "@react-native-google-signin/google-signin";
 import Text from "@/components/Text";
 import AlarmOnboardingFrame from "@/components/onboarding/AlarmOnboardingFrame";
 import { ONBOARDING_THEME } from "@/constants/onboardingTheme";
@@ -25,11 +17,12 @@ import {
   useUserStore,
 } from "@/store/useUserStore";
 import { PlaceholderAuthProvider } from "@/types/onboarding";
-import { KeyRound } from "lucide-react-native";
 import { AuthMethod } from "@/api/authThrowThirdParty";
-import { handleSignUp } from "@/utils/authHelpers";
-import { trackAppsFlyerRegistration } from "@/services/appsflyer";
+import { handleSignUp, openLegalUrl } from "@/utils/authHelpers";
+import { getThirdPartyToken, isAuthCancellation } from "@/services/authProvider";
 import { requestTrackingPermissionAndSyncAttribution } from "@/services/marketingAttribution";
+import AuthButton from "@/components/AuthButton";
+import { trackAppsFlyerRegistration } from "@/services/appsflyer";
 import { analytics, ANALYTICS_EVENTS } from "@/src/analytics";
 
 const step = getStepById("sign-up");
@@ -151,118 +144,10 @@ export default function OnboardingSignUpScreen() {
   );
 }
 
-function isAuthCancellation(error: unknown) {
-  if (!error || typeof error !== "object" || !("code" in error)) return false;
-  const code = String(error.code).toLowerCase();
-  return code.includes("cancel");
-}
-
-async function getThirdPartyToken(provider: PlaceholderAuthProvider) {
-  if (provider === "apple") {
-    const credential = await AppleAuthentication.signInAsync({
-      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
-    });
-
-    if (!credential.identityToken) {
-      throw new Error("Failed to get apple token");
-    }
-
-    return credential.identityToken;
-  }
-
-  await GoogleSignin.hasPlayServices();
-  const response = await GoogleSignin.signIn();
-
-  if (!isSuccessResponse(response)) {
-    return null;
-  }
-
-  if (!response.data?.idToken) {
-    throw new Error("Failed to get google token");
-  }
-
-  return response.data.idToken;
-}
-
-function AuthButton({
-  label,
-  loading,
-  disabled,
-  onPress,
-}: {
-  label: string;
-  loading: boolean;
-  disabled: boolean;
-  onPress: () => void;
-}) {
-  const inactive = loading || disabled;
-
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={inactive}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.authButton,
-        pressed && !inactive && styles.authButtonPressed,
-        inactive && styles.authButtonDisabled,
-      ]}
-    >
-      {loading ? (
-        <ActivityIndicator color={ONBOARDING_THEME.text} />
-      ) : (
-        <>
-          <KeyRound size={25} color={ONBOARDING_THEME.text} />
-          <Text style={styles.authButtonText}>{label}</Text>
-        </>
-      )}
-    </Pressable>
-  );
-}
-
-async function openLegalUrl(url: string) {
-  if (!url) return;
-
-  await requestTrackingPermissionAndSyncAttribution();
-
-  Linking.openURL(url).catch((error) => {
-    console.warn("Failed to open legal URL", error);
-  });
-}
-
 const styles = StyleSheet.create({
   actions: {
     gap: 14,
     marginTop: 76,
-  },
-  authButton: {
-    minHeight: 64,
-    borderRadius: 32,
-    borderWidth: 1.5,
-    borderColor: ONBOARDING_THEME.borderStrong,
-    backgroundColor: ONBOARDING_THEME.glassFillStrong,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 16,
-    shadowColor: ONBOARDING_THEME.shadow,
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.08,
-    shadowRadius: 22,
-    elevation: 2,
-  },
-  authButtonPressed: {
-    opacity: 0.76,
-    transform: [{ scale: 0.985 }],
-  },
-  authButtonDisabled: {
-    opacity: 0.52,
-  },
-  authButtonText: {
-    color: ONBOARDING_THEME.text,
-    fontSize: 20,
-    lineHeight: 25,
-    fontWeight: "700",
   },
   legalText: {
     color: ONBOARDING_THEME.textMuted,

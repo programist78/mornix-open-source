@@ -42,7 +42,7 @@ export const getAlarmInsightsQuery = async () => {
 
     if (response.data?.getAlarmInsights) {
       await cacheAlarmInsights(
-        response.data.getAlarmInsights as unknown as Record<string, unknown>
+        response.data.getAlarmInsights
       );
       return response;
     }

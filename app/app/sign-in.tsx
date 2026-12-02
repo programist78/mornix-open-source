@@ -1,16 +1,9 @@
-import {
-  GoogleSignin,
-  isSuccessResponse,
-} from "@react-native-google-signin/google-signin";
-import * as AppleAuthentication from "expo-apple-authentication";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { ArrowLeft, KeyRound } from "lucide-react-native";
+import { ArrowLeft } from "lucide-react-native";
 import { useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
-  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -22,7 +15,6 @@ import { AuthMethod } from "@/api/authThrowThirdParty";
 import Text from "@/components/Text";
 import { ONBOARDING_THEME } from "@/constants/onboardingTheme";
 import { ROUTES } from "@/const/routes";
-import { requestTrackingPermissionAndSyncAttribution } from "@/services/marketingAttribution";
 import { t } from "@/const/translations";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import {
@@ -34,7 +26,10 @@ import {
   useRevenueCatStore,
 } from "@/store/useRevenueCatStore";
 import { PlaceholderAuthProvider } from "@/types/onboarding";
-import { handleSignIn } from "@/utils/authHelpers";
+import { handleSignIn, openLegalUrl } from "@/utils/authHelpers";
+import { getThirdPartyToken, isAuthCancellation } from "@/services/authProvider";
+import { requestTrackingPermissionAndSyncAttribution } from "@/services/marketingAttribution";
+import AuthButton from "@/components/AuthButton";
 import { analytics, ANALYTICS_EVENTS } from "@/src/analytics";
 
 const PAYWALL_STEP_ID = "step-5472080595203593357";
@@ -258,85 +253,6 @@ export default function SignInScreen() {
   );
 }
 
-function isAuthCancellation(error: unknown) {
-  if (!error || typeof error !== "object" || !("code" in error)) return false;
-  const code = String(error.code).toLowerCase();
-  return code.includes("cancel");
-}
-
-function AuthButton({
-  label,
-  loading,
-  disabled,
-  onPress,
-}: {
-  label: string;
-  loading: boolean;
-  disabled: boolean;
-  onPress: () => void;
-}) {
-  const inactive = loading || disabled;
-
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={inactive}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.authButton,
-        pressed && !inactive && styles.authButtonPressed,
-        inactive && styles.authButtonDisabled,
-      ]}
-    >
-      {loading ? (
-        <ActivityIndicator color={ONBOARDING_THEME.text} />
-      ) : (
-        <>
-          <KeyRound size={25} color={ONBOARDING_THEME.text} />
-          <Text style={styles.authButtonText}>{label}</Text>
-        </>
-      )}
-    </Pressable>
-  );
-}
-
-async function getThirdPartyToken(provider: PlaceholderAuthProvider) {
-  if (provider === "apple") {
-    const credential = await AppleAuthentication.signInAsync({
-      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
-    });
-
-    if (!credential.identityToken) {
-      throw new Error("Failed to get apple token");
-    }
-
-    return credential.identityToken;
-  }
-
-  await GoogleSignin.hasPlayServices();
-  const response = await GoogleSignin.signIn();
-
-  if (!isSuccessResponse(response)) {
-    return null;
-  }
-
-  if (!response.data?.idToken) {
-    throw new Error("Failed to get google token");
-  }
-
-  return response.data.idToken;
-}
-
-async function openLegalUrl(url: string) {
-  if (!url) return;
-
-  await requestTrackingPermissionAndSyncAttribution();
-
-  Linking.openURL(url).catch((error) => {
-    console.warn("Failed to open legal URL", error);
-  });
-}
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -410,35 +326,6 @@ const styles = StyleSheet.create({
   actions: {
     gap: 14,
     marginTop: 76,
-  },
-  authButton: {
-    minHeight: 64,
-    borderRadius: 32,
-    borderWidth: 1.5,
-    borderColor: ONBOARDING_THEME.borderStrong,
-    backgroundColor: ONBOARDING_THEME.glassFillStrong,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 16,
-    shadowColor: ONBOARDING_THEME.shadow,
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.08,
-    shadowRadius: 22,
-    elevation: 2,
-  },
-  authButtonPressed: {
-    opacity: 0.76,
-    transform: [{ scale: 0.985 }],
-  },
-  authButtonDisabled: {
-    opacity: 0.52,
-  },
-  authButtonText: {
-    color: ONBOARDING_THEME.text,
-    fontSize: 20,
-    lineHeight: 25,
-    fontWeight: "700",
   },
   legalText: {
     color: ONBOARDING_THEME.textMuted,

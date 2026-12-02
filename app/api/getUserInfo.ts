@@ -166,7 +166,7 @@ export const getUserInfoQuery = async () => {
     const userInfo = response.data?.getUserInfo;
 
     if (userInfo) {
-      await cacheUserInfo(userInfo as unknown as Record<string, unknown>);
+      await cacheUserInfo(userInfo);
       return response;
     }
 
