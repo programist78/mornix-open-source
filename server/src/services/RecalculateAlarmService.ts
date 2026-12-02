@@ -33,10 +33,7 @@ class RecalculateAlarmService {
         fromDate?: Date
     ) {
         try {
-            return this.recalculateNextTrigger(
-                alarm,
-                fromDate
-            );
+            return this.recalculateNextTrigger(alarm, fromDate);
         } catch (error) {
             if (fallbackNextTriggerAtUtc !== undefined) {
                 return fallbackNextTriggerAtUtc;
@@ -56,6 +53,14 @@ class RecalculateAlarmService {
         };
     }
 
+    private atWakeTime(date: CalendarDate, alarm: AlarmScheduleFields) {
+        return zonedDateTimeToUtc({
+            ...date,
+            hour: alarm.targetWakeTimeHours,
+            minute: alarm.targetWakeTimeMinutes,
+        }, alarm.timezone);
+    }
+
     recalculateNextTrigger(
         alarm: AlarmScheduleFields,
         fromDate: Date = new Date()
@@ -73,14 +78,7 @@ class RecalculateAlarmService {
             const dayOffset = targetMinutes > currentMinutes ? 0 : 1;
             const candidateDate = this.addDays(nowParts, dayOffset);
 
-            return zonedDateTimeToUtc(
-                {
-                    ...candidateDate,
-                    hour: alarm.targetWakeTimeHours,
-                    minute: alarm.targetWakeTimeMinutes,
-                },
-                alarm.timezone
-            );
+            return this.atWakeTime(candidateDate, alarm);
         }
 
         if (!alarm.wakeDays.length) {
@@ -109,14 +107,7 @@ class RecalculateAlarmService {
                 continue;
             }
 
-            return zonedDateTimeToUtc(
-                {
-                    ...candidateDate,
-                    hour: alarm.targetWakeTimeHours,
-                    minute: alarm.targetWakeTimeMinutes,
-                },
-                alarm.timezone
-            );
+            return this.atWakeTime(candidateDate, alarm);
         }
 
         return null;

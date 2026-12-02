@@ -49,33 +49,26 @@ enum Environment {
 }
 
 type Subscription {
-    # Идентификация
     id: ID!
-    eventId: String! # event.id — уникальный идентификатор события
-    appUserId: String! # event.app_user_id — ключ связи с пользователем
+    eventId: String!
+    appUserId: String!
     originalAppUserId: String # event.original_app_user_id
-    # Продукт/энтайтлменты
     productId: String! # event.product_id
-    entitlementId: String # event.entitlement_id (если используешь)
-    entitlementIds: [String!] # event.entitlement_ids (если у тебя несколько доступов)
+    entitlementId: String
+    entitlementIds: [String!]
     store: Store! # event.store
     environment: Environment! # event.environment
     periodType: PeriodType! # event.period_type
-    # Транзакции
     transactionId: String # event.transaction_id
     originalTransactionId: String # event.original_transaction_id
-    # Время/статусы
     eventType: SubscriptionEventType! # event.type
     eventTimestamp: DateTime! # event.event_timestamp_ms
     purchasedAt: DateTime! # event.purchased_at_ms
     expirationAt: DateTime # event.expiration_at_ms
-    # Удобный вычисляемый флаг для твоего API (опционально, считаешь на сервере)
-    isActive: Boolean # now < expirationAt и нет отмены/истёкшего статуса
-    # Коммерция/локаль
+    isActive: Boolean
     currency: String # event.currency (ISO 4217)
-    price: Float # event.price (в валюте покупки)
+    price: Float
     countryCode: String # event.country_code (ISO 3166-1 alpha-2)
-    # Маркетинговые/служебные
     presentedOfferingId: String # event.presented_offering_id
     offerCode: String # event.offer_code
     isFamilyShare: Boolean # event.is_family_share

@@ -34,22 +34,10 @@ export async function dismissAlarm(alarmId: string) {
   if (!alarm) return;
 
   const isRepeating = alarm.repeatDays.length > 0;
-
-  if (!isRepeating) {
-    await AlarmStore.upsert({
-      ...alarm,
-      enabled: false,
-      nextFireDateISO: null,
-      updatedAtISO: new Date().toISOString(),
-    });
-    await AlarmScheduler.reconcile().catch((error) => {
-      console.warn("Failed to refresh alarm runtime after one-time dismiss", error);
-    });
-    return;
-  }
-
   const dismissReferenceDate = new Date(Date.now() + 1000);
-  const nextFireDate = getNextAlarmOccurrence(alarm, dismissReferenceDate);
+  const nextFireDate = isRepeating
+    ? getNextAlarmOccurrence(alarm, dismissReferenceDate)
+    : null;
 
   if (!nextFireDate) {
     await AlarmStore.upsert({
@@ -58,8 +46,9 @@ export async function dismissAlarm(alarmId: string) {
       nextFireDateISO: null,
       updatedAtISO: new Date().toISOString(),
     });
+    const action = isRepeating ? "dismiss" : "one-time dismiss";
     await AlarmScheduler.reconcile().catch((error) => {
-      console.warn("Failed to refresh alarm runtime after dismiss", error);
+      console.warn(`Failed to refresh alarm runtime after ${action}`, error);
     });
     return;
   }

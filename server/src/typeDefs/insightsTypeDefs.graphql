@@ -2,7 +2,7 @@
 type OneAlarmStatistic {
     id: ID!
     userId: ID!
-    wakeTimeMinutes: Float! ##записываем в минутах, часы переводим в минуты
+    wakeTimeMinutes: Float!
     responseSeconds: Float!
     mission: String!
     sound: String!
@@ -18,7 +18,6 @@ input CreateOneAlarmStatisticInput {
 }
 
 type Mutation {
-    ##запрос отправляется при выключении будильника
     createOneAlarmStatistic(input: CreateOneAlarmStatisticInput!): OneAlarmStatistic!
 }
 

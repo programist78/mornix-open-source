@@ -27,12 +27,12 @@ enum AlarmType {
 }
 
 enum AlarmSound {
-    CLASSIC ##базовый будильник. Универсальный, понятный, “по умолчанию”.
-    SOFT_MORNING ##мягкое пробуждение. Тёплый, спокойный, без стресса.
-    HAPPY_WAKE ## жизнерадостный. Лёгкий, позитивный, почти как утренний джингл.
-    GET_UP #голосовой / мотивирующий. Ритмичный: “get up, get up”, можно с битом.
-    EMERGENCY_SIREN ##сирена. Жёсткий режим для тех, кто вообще не просыпается.
-    MISSION_START ##энергичный / игровой. Звук как “начало миссии”: пульс, короткий build-up, ощущение action.
+    CLASSIC
+    SOFT_MORNING
+    HAPPY_WAKE
+    GET_UP
+    EMERGENCY_SIREN
+    MISSION_START
 }
 
 enum MathMissionDifficulty {

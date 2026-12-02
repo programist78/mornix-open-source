@@ -1,4 +1,15 @@
 import type { AlarmType } from "@/api/getAlarms";
+import { findNextLocalAlarmTime } from "./getNextAlarmOccurrence";
+
+const wakeDayByIndex: readonly AlarmType["wakeDays"][number][] = [
+  "SUNDAY",
+  "MONDAY",
+  "TUESDAY",
+  "WEDNESDAY",
+  "THURSDAY",
+  "FRIDAY",
+  "SATURDAY",
+];
 
 export function formatAlarmTime(alarm: AlarmType) {
   const hour12 = alarm.targetWakeTimeHours % 12 || 12;
@@ -10,7 +21,7 @@ export function getMeridiem(alarm: AlarmType) {
   return alarm.targetWakeTimeHours >= 12 ? "pm" : "am";
 }
 
-export function getAlarmTriggerDate(alarm: AlarmType) {
+export function getAlarmTriggerDate(alarm: AlarmType, fromDate?: Date) {
   if (alarm.nextTriggerAtUtc) {
     const parsed = new Date(alarm.nextTriggerAtUtc);
     if (!Number.isNaN(parsed.getTime())) {
@@ -19,33 +30,15 @@ export function getAlarmTriggerDate(alarm: AlarmType) {
   }
 
   const activeDays = new Set(alarm.wakeDays);
-  const now = new Date();
-  const dayIndexByWakeDay = {
-    SUNDAY: 0,
-    MONDAY: 1,
-    TUESDAY: 2,
-    WEDNESDAY: 3,
-    THURSDAY: 4,
-    FRIDAY: 5,
-    SATURDAY: 6,
-  } as const;
-
-  for (let offset = 0; offset <= 7; offset += 1) {
-    const candidate = new Date(now);
-    candidate.setDate(now.getDate() + offset);
-    candidate.setHours(alarm.targetWakeTimeHours, alarm.targetWakeTimeMinutes, 0, 0);
-
-    const wakeDay = Object.entries(dayIndexByWakeDay).find(
-      ([, index]) => index === candidate.getDay()
-    )?.[0];
-
-    if (!wakeDay || !activeDays.has(wakeDay as AlarmType["wakeDays"][number])) continue;
-    if (candidate.getTime() <= now.getTime()) continue;
-
-    return candidate;
-  }
-
-  return null;
+  return findNextLocalAlarmTime(
+    alarm.targetWakeTimeHours,
+    alarm.targetWakeTimeMinutes,
+    fromDate ?? new Date(),
+    (weekday) => {
+      const wakeDay = wakeDayByIndex[weekday];
+      return wakeDay !== undefined && activeDays.has(wakeDay);
+    },
+  );
 }
 
 export function formatCountdown(diffMs: number) {

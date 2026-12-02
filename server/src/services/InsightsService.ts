@@ -3,6 +3,7 @@ import {
     CreateOneAlarmStatisticInput,
 } from '../generated/graphql';
 import OneAlarmStatisticModel from '../models/OneAlarmStatisticModel';
+import { summarizeAlarmInsights } from '../utils/alarms/summarizeAlarmInsights';
 import { getDatePartsInTimezone, zonedDateTimeToUtc } from '../utils/date/zonedTime';
 
 class InsightsService {
@@ -39,47 +40,6 @@ class InsightsService {
                 timezone
             ),
         };
-    }
-
-    private getAverage(values: number[]) {
-        if (!values.length) {
-            return 0;
-        }
-
-        return values.reduce((sum, value) => sum + value, 0) / values.length;
-    }
-
-    private getMostFrequentValue(values: string[]) {
-        const counts = new Map<string, number>();
-
-        for (const value of values) {
-            counts.set(value, (counts.get(value) ?? 0) + 1);
-        }
-
-        let topValue = '';
-        let topCount = -1;
-
-        for (const [value, count] of counts.entries()) {
-            if (count > topCount) {
-                topValue = value;
-                topCount = count;
-            }
-        }
-
-        return topValue;
-    }
-
-    private getConsistencyScore(wakeTimeMinutes: number[]) {
-        if (wakeTimeMinutes.length <= 1) {
-            return 100;
-        }
-
-        const averageWakeTime = this.getAverage(wakeTimeMinutes);
-        const averageDeviation = this.getAverage(
-            wakeTimeMinutes.map((value) => Math.abs(value - averageWakeTime))
-        );
-
-        return Math.max(0, Math.min(100, Math.round(100 - averageDeviation * 3)));
     }
 
     async createOneAlarmStatistic(
@@ -133,22 +93,7 @@ class InsightsService {
         try {
             const statistics = await this.model.find({ userId }).sort({ createdAt: -1 });
 
-            if (!statistics.length) {
-                return null;
-            }
-
-            const wakeTimeMinutes = statistics.map((item) => item.wakeTimeMinutes);
-            const responseSeconds = statistics.map((item) => item.responseSeconds);
-            const missions = statistics.map((item) => item.mission);
-            const sounds = statistics.map((item) => item.sound);
-
-            return {
-                avgWakeTimeMinutes: this.getAverage(wakeTimeMinutes),
-                avgResponseSeconds: this.getAverage(responseSeconds),
-                favoriteMission: this.getMostFrequentValue(missions),
-                favoringSound: this.getMostFrequentValue(sounds),
-                consistencyScore: this.getConsistencyScore(wakeTimeMinutes),
-            };
+            return summarizeAlarmInsights(statistics);
         } catch (error) {
             console.error(error);
             throw error;
