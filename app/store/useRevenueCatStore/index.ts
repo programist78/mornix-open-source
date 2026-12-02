@@ -210,10 +210,7 @@ export const useRevenueCatStore = create<RevenueCatStore>()((set, get) => ({
       get().packages,
       PACKAGE_KIND_BY_PLAN[packType],
     );
-    // console.log('pack', pack)
-    // console.log('packages', get().packages)
 
-    // if (onSuccess) onSuccess()
 
     const purchaseProperties = {
       purchase_context:
@@ -262,7 +259,6 @@ export const useRevenueCatStore = create<RevenueCatStore>()((set, get) => ({
       }
 
       if (onSuccess) await onSuccess();
-      // back()
       return { success: true, userCancelled: false };
     } catch (e: any) {
       if (!e.userCancelled) console.error(e);

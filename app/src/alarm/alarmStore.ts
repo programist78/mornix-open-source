@@ -2,6 +2,13 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Alarm, AlarmScheduleType, AlarmSoundName } from "./alarm.types";
 
 const ALARM_STORAGE_KEY = "mornix:alarms:v1";
+let storageQueue: Promise<void> = Promise.resolve();
+
+function withAlarmStorage<T>(operation: () => Promise<T>): Promise<T> {
+  const result = storageQueue.then(operation);
+  storageQueue = result.then(() => undefined, () => undefined);
+  return result;
+}
 
 function isAlarm(value: unknown): value is Alarm {
   if (!value || typeof value !== "object") return false;
@@ -100,32 +107,27 @@ async function readAlarms(): Promise<Alarm[]> {
 
   if (!rawValue) return [];
 
+  let parsedValue: unknown;
   try {
-    const parsedValue = JSON.parse(rawValue);
-
-    if (!Array.isArray(parsedValue)) return [];
-
-    let didMigrateLegacyShape = false;
-    const alarms = parsedValue.flatMap((item): Alarm[] => {
-      if (isAlarm(item)) return [item];
-
-      if (isStoredAlarmType(item)) {
-        didMigrateLegacyShape = true;
-        return [mapStoredAlarmTypeToAlarm(item)];
-      }
-
-      return [];
-    });
-
-    if (didMigrateLegacyShape) {
-      await writeAlarms(alarms);
-    }
-
-    return alarms;
+    parsedValue = JSON.parse(rawValue);
   } catch (error) {
     console.warn("Failed to parse persisted alarms", error);
     return [];
   }
+
+  if (!Array.isArray(parsedValue)) return [];
+
+  let migrated = false;
+  const alarms = parsedValue.flatMap((item): Alarm[] => {
+    if (isAlarm(item)) return [item];
+    if (!isStoredAlarmType(item)) return [];
+
+    migrated = true;
+    return [mapStoredAlarmTypeToAlarm(item)];
+  });
+
+  if (migrated) await writeAlarms(alarms);
+  return alarms;
 }
 
 async function writeAlarms(alarms: Alarm[]) {
@@ -133,8 +135,8 @@ async function writeAlarms(alarms: Alarm[]) {
 }
 
 export const AlarmStore = {
-  async getAll(): Promise<Alarm[]> {
-    return readAlarms();
+  getAll(): Promise<Alarm[]> {
+    return withAlarmStorage(readAlarms);
   },
 
   async getById(id: string): Promise<Alarm | null> {
@@ -143,41 +145,44 @@ export const AlarmStore = {
     return alarms.find((alarm) => alarm.id === id) ?? null;
   },
 
-  async upsert(alarm: Alarm): Promise<void> {
-    const alarms = await this.getAll();
-    const existingIndex = alarms.findIndex((item) => item.id === alarm.id);
-
-    if (existingIndex >= 0) {
-      alarms[existingIndex] = alarm;
-    } else {
-      alarms.push(alarm);
-    }
-
-    await writeAlarms(alarms);
+  upsert(alarm: Alarm): Promise<void> {
+    return withAlarmStorage(async () => {
+      const alarms = await readAlarms();
+      const index = alarms.findIndex((item) => item.id === alarm.id);
+      if (index >= 0) {
+        alarms[index] = alarm;
+      } else {
+        alarms.push(alarm);
+      }
+      await writeAlarms(alarms);
+    });
   },
 
-  async remove(id: string): Promise<void> {
-    const alarms = await this.getAll();
-
-    await writeAlarms(alarms.filter((alarm) => alarm.id !== id));
+  remove(id: string): Promise<void> {
+    return withAlarmStorage(async () => {
+      const alarms = await readAlarms();
+      await writeAlarms(alarms.filter((alarm) => alarm.id !== id));
+    });
   },
 
-  async clear(): Promise<void> {
-    await writeAlarms([]);
+  clear(): Promise<void> {
+    return withAlarmStorage(() => writeAlarms([]));
   },
 
   async getNextEnabledAlarm(): Promise<Alarm | null> {
     const alarms = await this.getAll();
 
-    return (
-      alarms
-        .filter((alarm) => alarm.enabled && alarm.nextFireDateISO)
-        .sort((left, right) => {
-          return (
-            new Date(left.nextFireDateISO!).getTime() -
-            new Date(right.nextFireDateISO!).getTime()
-          );
-        })[0] ?? null
-    );
+    let nextAlarm: Alarm | null = null;
+    let nextTime = Infinity;
+    for (const alarm of alarms) {
+      if (!alarm.enabled || !alarm.nextFireDateISO) continue;
+
+      const time = Date.parse(alarm.nextFireDateISO);
+      if (time < nextTime) {
+        nextTime = time;
+        nextAlarm = alarm;
+      }
+    }
+    return nextAlarm;
   },
 };

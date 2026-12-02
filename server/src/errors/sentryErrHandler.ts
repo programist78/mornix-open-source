@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/node';
-import { GraphQLFormattedError } from 'graphql/error';
-import { generateTagsForGraphQLError } from '../utils';
+import type { GraphQLError } from 'graphql';
+import { generateTagsForGraphQLError } from '../utils/graphQl/generateTagsForGraphQLError';
 import { GraphQlErrorTags } from '../types';
 
 class SentryErrHandler {
@@ -15,18 +15,9 @@ class SentryErrHandler {
         });
     }
 
-    public static formatGraphQLError(
-        error: GraphQLFormattedError
-    ): GraphQLFormattedError {
-        const tags = generateTagsForGraphQLError(error);
-        this.logError(new Error(error.message), tags);
-
-        return {
-            message: error.message,
-            locations: error.locations,
-            path: error.path,
-            // extensions: error.extensions,
-        };
+    public static logGraphQLError(error: GraphQLError): void {
+        const tags = generateTagsForGraphQLError(error.toJSON());
+        this.logError(error.originalError ?? error, tags);
     }
 }
 

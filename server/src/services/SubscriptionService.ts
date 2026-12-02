@@ -1,7 +1,7 @@
 import SubscriptionModel from '../models/SubscriptionModel';
 import { ISubscription } from '../types/ISubscription';
-import { FilterQuery } from 'mongoose';
-import { PeriodType, SubscriptionEventType } from '../generated/graphql';
+import { type FilterQuery, mongo } from 'mongoose';
+import { PeriodType, type Subscription, SubscriptionEventType } from '../generated/graphql';
 import SubscriptionEventModel from '../models/SubscriptionEventModel';
 import { ISubscriptionEvent } from '../types/ISubscriptionEvent';
 
@@ -24,6 +24,8 @@ interface SubscriptionEventAggregationResult {
     count: number;
     revenue: number;
 }
+
+type SubscriptionSnapshot = Omit<Subscription, 'id'> & { eventTimestamp: Date };
 
 class SubscriptionService {
     private model: typeof SubscriptionModel = SubscriptionModel;
@@ -201,49 +203,45 @@ class SubscriptionService {
         }
     }
 
-    async createSubscriptionEvent(
-        input: Partial<ISubscriptionEvent>
-    ): Promise<ISubscriptionEvent | null> {
+    async recordSubscriptionEvent(input: Partial<ISubscriptionEvent> & { eventId: string }) {
+        await this.eventModel.init();
         try {
-            return await this.eventModel.create(input);
-        } catch (error: any) {
-            if (error?.code === 11000) {
-                return null;
+            const event = await this.eventModel.create(input);
+            return { event, inserted: true };
+        } catch (error) {
+            if (error instanceof mongo.MongoServerError && error.code === 11000) {
+                const event = await this.eventModel.findOne({ eventId: input.eventId });
+                if (event) return { event, inserted: false };
             }
-
-            console.error(error);
             throw error;
         }
     }
 
-    async updateCurrentSubscriptionFromEvent(
-        appUserId: string,
-        updateData: any
-    ) {
+    async updateCurrentSubscriptionFromEvent(snapshot: SubscriptionSnapshot): Promise<boolean> {
+        await this.model.init();
+        const filter: FilterQuery<ISubscription> = {
+            appUserId: snapshot.appUserId,
+            eventId: { $ne: snapshot.eventId },
+            $or: [
+                { eventTimestamp: { $lte: snapshot.eventTimestamp } },
+                { eventTimestamp: null },
+            ],
+        };
+        const update = { $set: snapshot };
+        const options = { new: true, runValidators: true };
+
         try {
-            const existingSubscription = await this.model.findOne({
-                appUserId,
-            });
-
-            if (
-                existingSubscription?.eventTimestamp &&
-                updateData.eventTimestamp < existingSubscription.eventTimestamp
-            ) {
-                return existingSubscription;
+            return Boolean(await this.model.findOneAndUpdate(
+                filter, update, { ...options, upsert: true }
+            ));
+        } catch (error) {
+            if (!(error instanceof mongo.MongoServerError) || error.code !== 11000) {
+                throw error;
             }
-
-            return await this.model.findOneAndUpdate(
-                { appUserId },
-                { $set: updateData },
-                { new: true, upsert: true, runValidators: true }
+            // Another delivery may have inserted a snapshot while this upsert was running.
+            return Boolean(
+                await this.model.findOneAndUpdate(filter, update, options)
             );
-        } catch (error: any) {
-            if (error?.code === 11000) {
-                return await this.model.findOne({ appUserId });
-            }
-
-            console.error(error);
-            throw error;
         }
     }
 

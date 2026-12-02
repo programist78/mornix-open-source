@@ -32,15 +32,10 @@ class NotificationsManager {
         notification?: INotification
     ): Promise<void> {
         try {
-            //вимкнув бо фронтенд зберігає не актуальний expirationTime
-            // if (checkDateExpired(notification.expirationTime)) {
-            //     return;
-            // }
             if (!notification?.token || notification.isActive === false) {
                 return;
             }
 
-            // Use userId from notification if not provided
             const userId = notification?.userId?.toString();
             const { title, body } = await getNotificationContent(type, userId);
 

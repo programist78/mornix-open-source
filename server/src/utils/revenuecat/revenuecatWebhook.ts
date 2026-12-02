@@ -1,3 +1,4 @@
+import type { Request, Response } from 'express';
 import { Types } from 'mongoose';
 import {
     Environment,
@@ -10,7 +11,10 @@ import subscriptionService from '../../services/SubscriptionService';
 import referralProgramService from '../../services/ReferralProgramService';
 import { captureRevenueCatEventInPostHog } from './posthogRevenueCat';
 
-type RevenueCatEvent = Record<string, any>;
+type RevenueCatEvent = Record<string, unknown>;
+
+const isRecord = (value: unknown): value is RevenueCatEvent =>
+    value !== null && typeof value === 'object' && !Array.isArray(value);
 
 const currentSubscriptionEventTypes = new Set<string>([
     SubscriptionEventType.InitialPurchase,
@@ -32,13 +36,13 @@ const getString = (value: unknown) =>
 
 const getNumber = (value: unknown) => {
     if (typeof value === 'number') {
-        return Number.isNaN(value) ? undefined : value;
+        return Number.isFinite(value) ? value : undefined;
     }
 
     if (typeof value === 'string' && value.trim()) {
         const parsedValue = Number(value);
 
-        return Number.isNaN(parsedValue) ? undefined : parsedValue;
+        return Number.isFinite(parsedValue) ? parsedValue : undefined;
     }
 
     return undefined;
@@ -51,14 +55,15 @@ const getStringArray = (value: unknown) =>
               .filter((item): item is string => Boolean(item))
         : undefined;
 
-const toDate = (ms?: number | string) => {
+const toDate = (ms: unknown) => {
     const value = getNumber(ms);
 
     if (!value) {
         return undefined;
     }
 
-    return new Date(value);
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? date : undefined;
 };
 
 const getEnumValue = <T extends string>(
@@ -73,16 +78,18 @@ const getEnumValue = <T extends string>(
     return fallback;
 };
 
-const getEventPayload = (body: Buffer | string | Record<string, unknown>) => {
-    if (Buffer.isBuffer(body)) {
-        return JSON.parse(body.toString('utf8')) as Record<string, unknown>;
-    }
+const parseEvent = (body: unknown): RevenueCatEvent | undefined => {
+    const text = Buffer.isBuffer(body) ? body.toString('utf8') : body;
+    try {
+        const payload: unknown = typeof text === 'string' ? JSON.parse(text) : text;
+        if (!isRecord(payload)) return undefined;
 
-    if (typeof body === 'string') {
-        return JSON.parse(body) as Record<string, unknown>;
+        const event = payload.event ?? payload;
+        return isRecord(event) ? event : undefined;
+    } catch (error) {
+        if (error instanceof SyntaxError) return undefined;
+        throw error;
     }
-
-    return body;
 };
 
 const getEventId = (event: RevenueCatEvent) =>
@@ -107,8 +114,8 @@ const getUserIdCandidates = (event: RevenueCatEvent) => {
 };
 
 const getExperiment = (event: RevenueCatEvent) => {
-    if (Array.isArray(event.experiments) && event.experiments[0]) {
-        return event.experiments[0] as RevenueCatEvent;
+    if (Array.isArray(event.experiments) && isRecord(event.experiments[0])) {
+        return event.experiments[0];
     }
 
     return event;
@@ -173,11 +180,9 @@ const getSubscriptionEventInput = (
         adjustments: Array.isArray(event.adjustments)
             ? event.adjustments
             : undefined,
-        subscriberAttributes:
-            event.subscriber_attributes &&
-            typeof event.subscriber_attributes === 'object'
-                ? event.subscriber_attributes
-                : undefined,
+        subscriberAttributes: isRecord(event.subscriber_attributes)
+            ? event.subscriber_attributes
+            : undefined,
         rawEvent: event,
     };
 };
@@ -199,10 +204,6 @@ const isEventActive = (
                 : !isExpired;
         case SubscriptionEventType.TemporaryEntitlementGrant:
             return Boolean(expirationAt && expirationAt.getTime() > now);
-        case SubscriptionEventType.SubscriptionPaused:
-            return !isExpired;
-        case SubscriptionEventType.Cancellation:
-            return !isExpired;
         default:
             return !isExpired;
     }
@@ -303,34 +304,19 @@ const markUserAsRevenueCatManaged = async (event: RevenueCatEvent) => {
     );
 };
 
-export const revenuecatWebhook = async (req: any, res: any) => {
+export const revenuecatWebhook = async (req: Request, res: Response) => {
+    const incoming = parseEvent(req.body);
+    if (!incoming) return res.status(400).send('Invalid payload');
+
+    const incomingType = getString(incoming.type);
+    const eventId = getEventId(incoming);
+    if (!incomingType || !eventId) return res.status(400).send('Invalid event');
+
     try {
-        const payload = getEventPayload(req.body);
-        const event = (payload?.event ?? payload) as
-            | RevenueCatEvent
-            | undefined;
-
-        if (!event || typeof event !== 'object') {
-            return res.status(400).send('Invalid payload');
-        }
-
-        const eventType = getString(event.type);
-        const eventId = getEventId(event);
-
-        if (!eventType || !eventId) {
-            return res.status(400).send('Invalid event');
-        }
-
-        const eventTimestamp = getEventTimestamp(event);
-        const subscriptionEvent =
-            await subscriptionService.createSubscriptionEvent(
-                getSubscriptionEventInput(
-                    event,
-                    eventId,
-                    eventType,
-                    eventTimestamp
-                )
-            );
+        const { event: stored, inserted } = await subscriptionService.recordSubscriptionEvent(
+            getSubscriptionEventInput(incoming, eventId, incomingType, getEventTimestamp(incoming))
+        );
+        const { rawEvent: event, eventTimestamp, eventType } = stored;
 
         const appUserId = getString(event.app_user_id);
         if (
@@ -341,38 +327,13 @@ export const revenuecatWebhook = async (req: any, res: any) => {
             await referralProgramService.markReferredAsPaid(appUserId);
         }
 
-        if (!subscriptionEvent) {
-            const postHogDistinctId = getUserIdCandidates(event)[0];
-            if (postHogDistinctId) {
-                await captureRevenueCatEventInPostHog({
-                    distinctId: postHogDistinctId,
-                    event,
-                    eventId,
-                    eventTimestamp,
-                    eventType,
-                });
-            }
-            return res.status(200).send('Already processed');
-        }
-
-        const currentSubscriptionInput = getCurrentSubscriptionInput(
-            event,
-            eventId,
-            eventType,
-            eventTimestamp
-        );
-
-        if (currentSubscriptionInput) {
-            await subscriptionService.updateCurrentSubscriptionFromEvent(
-                currentSubscriptionInput.appUserId,
-                currentSubscriptionInput
-            );
-
+        const snapshot = getCurrentSubscriptionInput(event, eventId, eventType, eventTimestamp);
+        if (snapshot && await subscriptionService.updateCurrentSubscriptionFromEvent(snapshot)) {
             try {
                 await markUserAsRevenueCatManaged(event);
             } catch (error) {
                 console.warn(
-                    `RevenueCat webhook could not update user ${currentSubscriptionInput.appUserId}`,
+                    `RevenueCat webhook could not update user ${snapshot.appUserId}`,
                     error
                 );
             }
@@ -389,9 +350,9 @@ export const revenuecatWebhook = async (req: any, res: any) => {
             });
         }
 
-        return res.status(200).send('OK');
-    } catch (err: any) {
-        console.log(`❌ Error message: ${err.message}`);
-        return res.status(400).send(`Webhook Error: ${err.message}`);
+        return res.status(200).send(inserted ? 'OK' : 'Already processed');
+    } catch (error) {
+        console.error(`RevenueCat delivery ${eventId} failed`, error);
+        return res.status(500).send('Unable to process webhook');
     }
 };

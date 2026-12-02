@@ -2,38 +2,43 @@ import dotenv from 'dotenv';
 dotenv.config({ path: '.env.local' });
 dotenv.config();
 
-import depthLimit from 'graphql-depth-limit';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { createServer } from 'node:http';
 import express from 'express';
-import { ApolloServer } from '@apollo/server';
-import cors from 'cors';
 import bodyParser from 'body-parser';
-import { connectMainDB } from './configuration/db';
-import { makeExecutableSchema } from '@graphql-tools/schema';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
+import depthLimit from 'graphql-depth-limit';
+import { ApolloServer } from '@apollo/server';
 import { expressMiddleware } from '@apollo/server/express4';
-import { createServer } from 'http';
-import { createHash, timingSafeEqual } from 'crypto';
 import { ApolloServerPluginDrainHttpServer } from '@apollo/server/plugin/drainHttpServer';
-import { resolversArray } from './resolvers/_indexResolvers';
-import { loadGraphQLFiles } from './utils';
-import { config } from './constants/config/env';
-import agenda from './jobs';
-import { authService } from './services';
-import SentryErrHandler from './errors/sentryErrHandler';
-import { sendErrorToTg } from './utils';
 import {
     ApolloServerPluginLandingPageLocalDefault,
     ApolloServerPluginLandingPageProductionDefault,
 } from '@apollo/server/plugin/landingPage/default';
-import { Context } from './types/Context';
-import rateLimit from 'express-rate-limit';
-import cookieParser from 'cookie-parser';
+import { makeExecutableSchema } from '@graphql-tools/schema';
+import { connectMainDB } from './configuration/db';
+import { config } from './constants/config/env';
+import SentryErrHandler from './errors/sentryErrHandler';
 import notificationsManager from './managers/tg/notifications/NotificationsManager';
-import { setupSocketIOServer } from './utils/socketIO/setupSocketIOServer';
+import { resolversArray } from './resolvers/_indexResolvers';
 import imageRoutes from './routes/imageRoutes';
+import authService from './services/AuthService';
+import { loadGraphQLFiles } from './utils/loadGraphQLFiles';
 import { revenuecatWebhook } from './utils/revenuecat/revenuecatWebhook';
+import { sendErrorToTg } from './utils/sendErrorToTg';
+import { setupSocketIOServer } from './utils/socketIO/setupSocketIOServer';
+
+interface GraphQLContext {
+    token: string;
+    userId: string | null;
+}
 
 const app = express();
-const PORT = process.env.PORT || 4000;
+const httpServer = createServer(app);
+const port = Number(process.env.PORT || 4000);
+const host = process.env.HOST || '127.0.0.1';
 
 if (config.REVENUECAT_WEBHOOK_TOKEN) {
     const expectedToken = createHash('sha256')
@@ -57,68 +62,36 @@ if (config.REVENUECAT_WEBHOOK_TOKEN) {
 
 app.use(bodyParser.json());
 app.use(cookieParser());
+app.use(
+    cors({
+        origin: config.isCorsEnabled ? config.PRODUCTION_PORTS : '*',
+        credentials: true,
+    })
+);
+app.use('/image', imageRoutes);
 
-const httpServer = createServer(app);
-
-const typeDefs = loadGraphQLFiles();
-
-const schema = makeExecutableSchema({
-    typeDefs,
-    resolvers: {
-        Query: { ...resolversArray.Query },
-        Mutation: { ...resolversArray.Mutation },
-    },
-});
-
-const corsOptions = {
-    origin: config.isCorsEnabled ? config.PRODUCTION_PORTS : '*',
-    credentials: true,
-};
-
-app.use(cors(corsOptions));
-
-const limiter = rateLimit({
-    windowMs: 10 * 60 * 1000, // 10 хвилин
-    max: 500, // обмеження запитів
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: 'Too many requests from this IP, please try again later',
-});
-
-// const csrfProtection = csrf({ cookie: true });
-
-app.use('/graphql', (req, res, next) => {
-    if (config.isProductionMode) {
-        // checkSuspiciousActivity(req);
-    }
-    next();
-});
-
-app.use('/graphql', limiter);
-
-const server = new ApolloServer({
-    schema,
-    introspection: !config.isProductionMode, // Увімкнено тільки для development
-    formatError: (error) => {
-        const formattedError = SentryErrHandler.formatGraphQLError(error);
-        return error;
-    },
+const graphqlServer = new ApolloServer<GraphQLContext>({
+    schema: makeExecutableSchema({
+        typeDefs: loadGraphQLFiles(),
+        resolvers: resolversArray,
+    }),
+    introspection: !config.isProductionMode,
     plugins: [
         config.isProductionMode
-            ? ApolloServerPluginLandingPageProductionDefault({
-                  graphRef: 'my-graph-id@my-graph-variant',
-                  footer: false,
-              })
+            ? ApolloServerPluginLandingPageProductionDefault({ footer: false })
             : ApolloServerPluginLandingPageLocalDefault({ footer: false }),
         ApolloServerPluginDrainHttpServer({ httpServer }),
         {
             async requestDidStart() {
                 return {
-                    async didEncounterErrors(requestContext) {
-                        const userId = (requestContext.contextValue as Context)?.userId;
-                        for (const error of requestContext.errors) {
-                            const formattedError = SentryErrHandler.formatGraphQLError(error);
-                            sendErrorToTg(formattedError, userId);
+                    async didEncounterErrors({ contextValue, errors }) {
+                        for (const error of errors) {
+                            SentryErrHandler.logGraphQLError(error);
+                            const { message, locations, path } = error;
+                            sendErrorToTg(
+                                { message, locations, path },
+                                contextValue?.userId
+                            );
                         }
                     },
                 };
@@ -129,68 +102,61 @@ const server = new ApolloServer({
 });
 
 async function startServer() {
-    await server.start();
+    if (!process.env.MONGO_URI?.trim() || !process.env.JWT_SECRET?.trim()) {
+        throw new Error('MONGO_URI and JWT_SECRET are required');
+    }
 
     await connectMainDB();
-
+    await graphqlServer.start();
     notificationsManager.start();
 
     app.use(
         '/graphql',
-        expressMiddleware(server, {
+        rateLimit({
+            windowMs: 10 * 60 * 1000,
+            max: 500,
+            standardHeaders: true,
+            legacyHeaders: false,
+            message: 'Too many requests from this IP, please try again later',
+        }),
+        expressMiddleware(graphqlServer, {
             context: async ({ req }) => {
-                let userId = null;
-
-                const token = req.headers.authorization
-                    ? req.headers.authorization.split(' ')[1]
-                    : '';
-
-                if (token) {
-                    userId = authService.getUserIdFromToken(token);
-                }
-
+                const token = req.get('Authorization')?.split(' ')[1] ?? '';
                 return {
                     token,
-                    userId,
+                    userId: token
+                        ? authService.getUserIdFromToken(token)
+                        : null,
                 };
             },
-        }) as express.RequestHandler
+        })
     );
 
-    app.use('/image', imageRoutes);
-
     if (config.isProductionMode) {
+        const { default: agenda } = await import('./jobs');
         await agenda.start();
         await agenda.every('0 18 * * 5', 'sendWeeklyStatistic');
         await agenda.every('0 18 * * *', 'sendDailyStatistic');
-        // await agenda.every('0 18 * * 5', 'sendEmailMarketingStatistic'); // Friday 18:00
-        // await agenda.every('0 18 * * 5', 'sendNotificationMarketingStatistic'); // Friday 18:00
-        // await agenda.every('0 12 * * *', [
-        //     'sendUpdateWeightReminders',
-        //     'sendLogFoodReminders',
-        // ]);
-        // await agenda.every('10 minutes', 'sendDailyNotificationsWithTimezone');
-
-        // Schedule email marketing campaigns
-        // await scheduleEmailCampaigns();
-
-        // Schedule notification marketing campaigns
-        // await scheduleNotificationCampaigns();
-
-        // Schedule email analytics tracking
-        // await scheduleEmailAnalytics(agenda);
-
-        // Schedule notification analytics tracking
-        // await scheduleNotificationAnalytics(agenda);
     }
 
     setupSocketIOServer(httpServer);
+    await new Promise<void>((resolve, reject) => {
+        httpServer.once('error', reject);
+        httpServer.listen({ port, host }, () => {
+            httpServer.removeListener('error', reject);
+            resolve();
+        });
+    });
 
-    httpServer.listen({ port: Number(PORT), host: process.env.HOST || '127.0.0.1' });
+    const address = httpServer.address();
+    const listeningPort =
+        address && typeof address === 'object' ? address.port : port;
+    console.info(
+        `GraphQL server listening on ${host}:${listeningPort}/graphql`
+    );
 }
 
-startServer().then(() => {
-    console.log(
-        `For using Apollo Server click here: http://localhost:${PORT}/graphql`
-    );
+void startServer().catch((error: unknown) => {
+    console.error('Unable to start the server:', error);
+    process.exit(1);
 });

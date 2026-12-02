@@ -1,5 +1,4 @@
-import { Alarm } from "./alarm.types";
-import { cancelAlarmNotification } from "./alarmNotifications";
+import type { Alarm } from "./alarm.types";
 import { AlarmStore } from "./alarmStore";
 import { getNextAlarmOccurrence } from "./getNextAlarmOccurrence";
 import { AlarmScheduler } from "./scheduler/alarmScheduler";
@@ -13,11 +12,10 @@ export function ensureActiveAlarmSchedulesAreCurrent(
 ) {
   if (activeScheduleCheckPromise) return activeScheduleCheckPromise;
 
-  activeScheduleCheckPromise = checkActiveAlarmSchedules(recoveryDate);
-
-  return activeScheduleCheckPromise.finally(() => {
+  activeScheduleCheckPromise = checkActiveAlarmSchedules(recoveryDate).finally(() => {
     activeScheduleCheckPromise = null;
   });
+  return activeScheduleCheckPromise;
 }
 
 export function recoverNextAlarmOnAppStart() {
@@ -33,18 +31,15 @@ async function checkActiveAlarmSchedules(recoveryDate: Date) {
     const storedFireDate = parseISODate(alarm.nextFireDateISO);
     const expectedFireDate = getNextAlarmOccurrence(alarm, recoveryDate);
 
-    if (!expectedFireDate) {
-      await disableUnrecoverableAlarm(alarm, recoveryDate);
-      continue;
-    }
-
     const hasExpiredOneTimeSchedule =
       alarm.repeatDays.length === 0 &&
       storedFireDate !== null &&
       storedFireDate.getTime() <= recoveryDate.getTime();
 
-    if (hasExpiredOneTimeSchedule) {
-      await disableUnrecoverableAlarm(alarm, recoveryDate);
+    if (!expectedFireDate || hasExpiredOneTimeSchedule) {
+      await AlarmScheduler.cancel(alarm.id).catch((error) => {
+        console.warn(`Failed to disable unrecoverable alarm ${alarm.id}`, error);
+      });
       continue;
     }
 
@@ -61,19 +56,6 @@ async function checkActiveAlarmSchedules(recoveryDate: Date) {
 async function rescheduleAlarm(alarm: Alarm, recoveryDate: Date) {
   await AlarmScheduler.schedule(alarm, recoveryDate).catch((error) => {
     console.warn(`Failed to reschedule stale alarm ${alarm.id}`, error);
-  });
-}
-
-async function disableUnrecoverableAlarm(alarm: Alarm, recoveryDate: Date) {
-  await AlarmStore.upsert({
-    ...alarm,
-    enabled: false,
-    nextFireDateISO: null,
-    updatedAtISO: recoveryDate.toISOString(),
-  });
-
-  await cancelAlarmNotification(alarm.id).catch((error) => {
-    console.warn("Failed to cancel invalid alarm notification during recovery", error);
   });
 }
 
