@@ -5,6 +5,10 @@ Mornix is a mobile alarm clock that asks you to complete a wake-up mission. You 
 - [`app/`](app/) contains the mobile app, mission logic, and the Swift module for AlarmKit, audio playback, and camera-based missions.
 - [`server/`](server/) contains the GraphQL schema and resolvers, MongoDB models, and subscription and notification integrations.
 
+## Screenshots
+
+<img src="docs/screenshots/mornix-screens.webp" alt="Mornix alarm dashboard and the coffee mug photo mission" width="640">
+
 ## Run the API locally
 
 Use Node.js 22.15 or newer within the 22.x release line and a local MongoDB server. Start MongoDB before running the API. The example uses a fresh `mornix_dev` database. MongoDB creates it as needed.
