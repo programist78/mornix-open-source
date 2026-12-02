@@ -1,0 +1,10 @@
+type Review {
+    addedAt: Date
+    feedback: String
+    stars: Int
+}
+
+input ReviewInput {
+    feedback: String
+    stars: Int!
+}

@@ -1,0 +1,28 @@
+type ReferralProgram {
+    id: ID!
+    userId: ID!
+    referralCode: String!
+    referredUserIds: [ID!]!
+    paidUserIds: [ID!]!
+    earnedAmount: Float!
+    withdrawnAmount: Float!
+    withdrawalLink: String
+}
+
+input MarkAsReferredInput {
+    referralCode: String!
+}
+
+input CheckRefferalCodeInput {
+    referralCode: String!
+}
+
+type Query {
+    getReferralProgram: ReferralProgram!
+    checkRefferalCode(input: CheckRefferalCodeInput!): Boolean!
+}
+
+type Mutation {
+    markAsReferred(input: MarkAsReferredInput!): Boolean!
+    markReferredAsPaid: Boolean!
+}

@@ -1,0 +1,76 @@
+scalar Date
+
+directive @constraint(
+    minLength: Int
+    maxLength: Int
+    pattern: String
+    format: String
+    min: Int
+    max: Int
+) on INPUT_FIELD_DEFINITION | FIELD_DEFINITION
+
+enum UserRole {
+    ADMIN
+    USER
+}
+
+type User {
+    id: ID!
+    email: String
+    role: UserRole!
+    authMethod: AuthMethod!
+    lastReviewRequestedAt: Date!
+    isManualSubscription: Boolean
+}
+
+type UserDTO {
+    id: ID!
+    email: String
+    lastReviewRequestedAt: Date!
+    isManualSubscription: Boolean
+}
+
+enum AuthMethod {
+    GOOGLE
+    APPLE
+}
+
+type AuthResponse {
+    user: UserDTO
+    token: String
+    isOnboardingCompleted: Boolean!
+}
+
+input AuthThrowThirdPartyInput {
+    googleIdToken: String
+    appleIdToken: String
+    authMethod: AuthMethod!
+}
+
+input ChangeUserInput {
+    authMethod: AuthMethod
+    lastReviewRequestedAt: Date
+    isScanningInstructionsShown: Boolean
+}
+
+input SendFeedbackInput {
+    feedback: String!
+    stars: Int!
+}
+
+input SendFeedbackImprovementsInput {
+    feedback: String!
+}
+
+type Mutation {
+    changeUser(input: ChangeUserInput!): Boolean!
+    authThrowThirdParty(input: AuthThrowThirdPartyInput!): AuthResponse!
+    sendFeedback(input: SendFeedbackInput!): Boolean!
+    sendFeedbackImprovements(input: SendFeedbackImprovementsInput!): Boolean!
+    deleteAccount: Boolean!
+}
+
+type Query {
+    getUserByToken: AuthResponse!
+    test(number: Int!): String!
+}

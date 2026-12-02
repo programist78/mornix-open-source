@@ -1,0 +1,104 @@
+{
+  "expo": {
+    "name": "Mornix",
+    "slug": "mornix",
+    "version": "1.0.14",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "mornix",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/images/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFBF6"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.mornix.dev",
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Allow Mornix to access your photos for wake-up mission checks",
+        "NSCameraUsageDescription": "Allow Mornix to access your camera for wake-up missions",
+        "NSMicrophoneUsageDescription": "Allow $(PRODUCT_NAME) to use the microphone.",
+        "NSAlarmKitUsageDescription": "We need this permission to ring the alarm when the phone is locked.",
+        "NSUserNotificationUsageDescription": "We use notifications for alarms and helpful reminders.",
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": [
+          "audio"
+        ],
+        "NSSpeechRecognitionUsageDescription": "Allow $(PRODUCT_NAME) to use speech recognition."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "package": "app.mornix.dev",
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO",
+        "com.google.android.gms.permission.AD_ID"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": [
+      "expo-dev-client",
+      "./plugins/withMornixAlarmAppIntents",
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/notifications/classic.wav",
+            "./assets/sounds/notifications/emergency_siren.wav",
+            "./assets/sounds/notifications/get_up.wav",
+            "./assets/sounds/notifications/happy_wake.wav",
+            "./assets/sounds/notifications/mission_start.wav",
+            "./assets/sounds/notifications/soft_morning.wav"
+          ]
+        }
+      ],
+      "expo-router",
+      "expo-font",
+      "expo-web-browser",
+      "expo-apple-authentication",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Mornix can access your photos for wake-up mission checks."
+        }
+      ],
+      "expo-localization",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow $(PRODUCT_NAME) to use the microphone.",
+          "speechRecognitionPermission": "Allow $(PRODUCT_NAME) to use speech recognition.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
+      ],
+      "./plugins/withAppsFlyerIosOnly",
+      "expo-asset",
+      [
+        "expo-tracking-transparency",
+        {
+          "userTrackingPermission": "Allow Mornix to track your activity across apps and websites to measure ad performance and improve acquisition campaigns."
+        }
+      ],
+      "./plugins/withGoogleSignInModularHeaders"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

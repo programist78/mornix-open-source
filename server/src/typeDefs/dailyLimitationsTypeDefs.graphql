@@ -1,0 +1,8 @@
+type DailyLimitations {
+    id: ID!
+    userId: ID!
+    usedScanner: Int!
+    usedUploadImage: Int!
+    usedFixScanner: Int!
+    usedChatMessage: Int!
+}

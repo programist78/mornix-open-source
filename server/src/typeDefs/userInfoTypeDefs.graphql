@@ -1,0 +1,108 @@
+type UserInfo {
+    id: ID!
+    userId: ID!
+    referralSource: String!
+    morningPerson: String!
+    ageRange: String!
+    identity: Identity!
+    bedBlocker: String!
+    firstThought: String!
+    alarmCount: String!
+    oneAlarmWakeConfidence: String!
+    backToSleepFrequency: String!
+    nightAlarmFeeling: String!
+    wakeFeeling: String!
+    fullyAwakeDelay: String!
+    usualWakeTime: String!
+    idealWakeTime: String!
+    targetWakeTimeHours: Int! ##will use for alarm
+    targetWakeTimeMinutes: Int! ##will use for alarm
+    firstWaykTime: String!
+    savedMinutesPerMorning: Int!
+    savedHoursPerMonth: Int!
+    selectedMissionId: String!  ##will use for alarm
+    selectedMissionTitle: String! ##will use for alarm
+    wakeDays: [WakeDay!]!  ##will use for alarm
+    missionSoundMode: Boolean! ##will use for alarm
+    timezone: String!
+}
+
+enum Identity {
+    WOMEN
+    MEN
+    OTHER
+}
+
+enum WakeDay {
+    MONDAY
+    TUESDAY
+    WEDNESDAY
+    THURSDAY
+    FRIDAY
+    SATURDAY
+    SUNDAY
+}
+
+
+input SaveUserInfoInput {
+    referralSource: String!
+    morningPerson: String!
+    ageRange: String!
+    identity: Identity!
+    bedBlocker: String!
+    firstThought: String!
+    alarmCount: String!
+    oneAlarmWakeConfidence: String!
+    backToSleepFrequency: String!
+    nightAlarmFeeling: String!
+    wakeFeeling: String!
+    fullyAwakeDelay: String!
+    usualWakeTime: String!
+    idealWakeTime: String!
+    targetWakeTimeHours: Int!
+    targetWakeTimeMinutes: Int!
+    firstWaykTime: String!
+    savedMinutesPerMorning: String!
+    savedHoursPerMonth: String!
+    selectedMissionId: String!
+    selectedMissionTitle: String!
+    wakeDays: [WakeDay!]!
+    timezone: String!
+    missionSoundMode: Boolean!
+}
+
+input ChangeUserInfoInput {
+    referralSource: String
+    morningPerson: String
+    ageRange: String
+    identity: Identity
+    bedBlocker: String
+    firstThought: String
+    alarmCount: String
+    oneAlarmWakeConfidence: String
+    backToSleepFrequency: String
+    nightAlarmFeeling: String
+    wakeFeeling: String
+    fullyAwakeDelay: String
+    usualWakeTime: String
+    idealWakeTime: String
+    targetWakeTimeHours: Int
+    targetWakeTimeMinutes: Int
+    firstWaykTime: String
+    savedMinutesPerMorning: String
+    savedHoursPerMonth: String
+    selectedMissionId: String
+    selectedMissionTitle: String
+    wakeDays: [WakeDay!]
+    timezone: String
+    missionSoundMode: Boolean
+}
+
+type Query {
+    getUserInfo: UserInfo!
+}
+
+type Mutation {
+    saveUserInfo(input: SaveUserInfoInput!): Boolean!
+    changeUserInfo(input: ChangeUserInfoInput!): Boolean!
+}

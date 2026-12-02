@@ -1,0 +1,11 @@
+input GetWakeReceiptInput {
+    day: Int!
+}
+
+type WakeReceipt {
+    imageUrl: String!
+}
+
+type Query {
+    getWakeReceipt(input: GetWakeReceiptInput!): WakeReceipt!
+}

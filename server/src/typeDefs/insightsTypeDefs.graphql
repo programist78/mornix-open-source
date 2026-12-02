@@ -1,0 +1,36 @@
+##trackWakingUp - wakeTime, response, mission, sound
+type OneAlarmStatistic {
+    id: ID!
+    userId: ID!
+    wakeTimeMinutes: Float! ##записываем в минутах, часы переводим в минуты
+    responseSeconds: Float!
+    mission: String!
+    sound: String!
+    createdAt: Date!
+}
+
+input CreateOneAlarmStatisticInput {
+    wakeTimeMinutes: Float!
+    responseSeconds: Float!
+    mission: String!
+    sound: String!
+    createdAt: Date
+}
+
+type Mutation {
+    ##запрос отправляется при выключении будильника
+    createOneAlarmStatistic(input: CreateOneAlarmStatisticInput!): OneAlarmStatistic!
+}
+
+type AlarmInsights {
+    avgWakeTimeMinutes: Float!
+    avgResponseSeconds: Float!
+    favoriteMission: String!
+    favoringSound: String!
+    consistencyScore: Int! #from 0 to 100
+}
+
+type Query {
+    getAlarmInsights: AlarmInsights
+    getOneAlarmStatistic(createdAt: Date!, timezone: String!): OneAlarmStatistic
+}

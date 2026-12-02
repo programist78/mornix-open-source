@@ -1,0 +1,28 @@
+type Notification {
+    id: ID!
+    userId: ID!
+    isActive: Boolean!
+    expirationTime: Date
+    token: String
+    lastRequestedAt: Date
+}
+
+enum NotificationType {
+    EXAMPLE
+}
+
+type Query {
+    getNotification: Notification
+}
+
+input ChangeNotificationInput {
+    expirationTime: Date
+    token: String
+    isActive: Boolean
+    lastRequestedAt: Date
+}
+
+
+type Mutation {
+    changeNotification(input: ChangeNotificationInput!): Boolean!
+}
